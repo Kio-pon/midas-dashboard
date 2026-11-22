@@ -20,7 +20,7 @@
   --ok:#2b7a3d; --ok-bg:#e3f2e6; --warn:#8a5600; --warn-bg:#fcf0d6; --amber:#d9920f; --crit:#b02c27; --crit-bg:#fae3e1;
   --info:#2f5b82; --info-bg:#e8eff5; --idle:#a3a3a0;
   --chart-bar:#c4c4c1; --chart-short:#d9920f; --chart-grid:#ececea; --band-crit:rgba(176,44,39,.10); --band-warn:rgba(217,146,15,.16); --line:#1c1c1c;
-  --nav-bg:#1c1c1c; --nav-hover:#262626; --nav-active:#2e2e2e; --nav-text:rgba(255,255,255,.74); --nav-dim:rgba(255,255,255,.44); --nav-line:#2e2e2e;
+  --nav-bg:#f7f7f5; --nav-hover:#ececea; --nav-active:#e3e3e0; --nav-text:#3d3d3b; --nav-dim:#858581; --nav-line:#e2e2df; --nav-strong:#1c1c1c; --nav-switch:#e6e6e3; --nav-pressed:#ffffff; --nav-ring:rgba(0,0,0,.16);
   --menu-shadow:0 2px 6px rgba(0,0,0,.08),0 10px 24px rgba(0,0,0,.14);
   --img-outline:rgba(0,0,0,.1);
   --font:"Source Sans 3","Segoe UI",system-ui,-apple-system,sans-serif; --font-head:"Montserrat","Segoe UI",system-ui,sans-serif;
@@ -37,7 +37,7 @@
   --ok:#7cc78b; --ok-bg:#16291b; --warn:#e6b65c; --warn-bg:#33270e; --amber:#e0a33a; --crit:#f0877f; --crit-bg:#3a1817;
   --info:#9fc2e0; --info-bg:#1a2633; --idle:#666666;
   --chart-bar:#555555; --chart-short:#e0a33a; --chart-grid:#272727; --band-crit:rgba(240,135,127,.14); --band-warn:rgba(224,163,58,.18); --line:#efefef;
-  --nav-bg:#0b0b0b; --nav-hover:#181818; --nav-active:#222222; --nav-line:#202020;
+  --nav-bg:#0b0b0b; --nav-hover:#181818; --nav-active:#222222; --nav-line:#202020; --nav-text:rgba(255,255,255,.74); --nav-dim:rgba(255,255,255,.44); --nav-strong:#ffffff; --nav-switch:#111111; --nav-pressed:#2a2a2a; --nav-ring:rgba(255,255,255,.24);
   --img-outline:rgba(255,255,255,.1);
   color-scheme:dark}}
 :root[data-theme="dark"]{
@@ -49,7 +49,7 @@
   --ok:#7cc78b; --ok-bg:#16291b; --warn:#e6b65c; --warn-bg:#33270e; --amber:#e0a33a; --crit:#f0877f; --crit-bg:#3a1817;
   --info:#9fc2e0; --info-bg:#1a2633; --idle:#666666;
   --chart-bar:#555555; --chart-short:#e0a33a; --chart-grid:#272727; --band-crit:rgba(240,135,127,.14); --band-warn:rgba(224,163,58,.18); --line:#efefef;
-  --nav-bg:#0b0b0b; --nav-hover:#181818; --nav-active:#222222; --nav-line:#202020;
+  --nav-bg:#0b0b0b; --nav-hover:#181818; --nav-active:#222222; --nav-line:#202020; --nav-text:rgba(255,255,255,.74); --nav-dim:rgba(255,255,255,.44); --nav-strong:#ffffff; --nav-switch:#111111; --nav-pressed:#2a2a2a; --nav-ring:rgba(255,255,255,.24);
   --img-outline:rgba(255,255,255,.1);
   color-scheme:dark}
 
@@ -148,7 +148,18 @@ select.input{width:auto;padding-right:6px}
 .brand .logo-img{height:34px;width:auto}
 .brand-sep{width:1px;height:26px;background:var(--border)}
 .brand-product{font-size:14.5px;font-weight:600;color:var(--text-2);white-space:nowrap}
-.menu-btn{display:none}
+.menu-btn{display:inline-flex}
+#navClose{display:none}
+/* collapsed rail on desktop */
+.shell.nav-mini .nav{width:64px}
+.shell.nav-mini .nav-scroll{padding:14px 8px}
+.shell.nav-mini .nav .nl,.shell.nav-mini .nav-label,.shell.nav-mini .nav-link .tag,.shell.nav-mini .theme,.shell.nav-mini .me > div{display:none}
+.shell.nav-mini .nav-link{justify-content:center;padding:0}
+.shell.nav-mini .nav-link .count{position:absolute;top:2px;right:2px;min-width:16px;height:16px;padding:0 3px;font-size:10px;line-height:16px}
+.shell.nav-mini .nav-link .dot-s{position:absolute;bottom:6px;right:8px}
+.shell.nav-mini .nav-link[aria-current="page"]::before{left:-8px}
+.shell.nav-mini .nav-foot{padding:12px 8px}
+.shell.nav-mini .me{flex-direction:column;gap:6px}
 .top-right{margin-left:auto;display:flex;align-items:center;gap:10px}
 .fresh{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--text-2);white-space:nowrap}
 .fresh i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
@@ -157,35 +168,35 @@ select.input{width:auto;padding-right:6px}
 .bell .badge{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--brand);color:#fff;font:700 10.5px/17px var(--font-head);text-align:center;box-shadow:0 0 0 2px var(--header-bg)}
 
 .frame{display:flex;min-height:calc(100vh - var(--head-h))}
-.nav{position:sticky;top:var(--head-h);height:calc(100vh - var(--head-h));width:var(--nav-w);flex:none;display:flex;flex-direction:column;background:var(--nav-bg);color:var(--nav-text)}
+.nav{position:sticky;top:var(--head-h);height:calc(100vh - var(--head-h));width:var(--nav-w);flex:none;display:flex;flex-direction:column;background:var(--nav-bg);color:var(--nav-text);border-right:1px solid var(--nav-line);transition:width 180ms ease-out}
 .nav-head{display:none}
-.nav-scroll{flex:1;overflow-y:auto;padding:18px 12px;display:grid;gap:8px;align-content:start;scrollbar-color:#3d3d3d transparent}
+.nav-scroll{flex:1;overflow-y:auto;padding:18px 12px;display:grid;gap:8px;align-content:start;scrollbar-color:var(--nav-line) transparent}
 .nav-group{display:grid;gap:2px}
 .nav-group + .nav-group{border-top:1px solid var(--nav-line);padding-top:14px;margin-top:10px}
-.nav-label{font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--nav-dim);padding:0 10px 8px}
+.nav-label{font-size:12.5px;font-weight:600;color:var(--nav-dim);padding:0 10px 6px}
 .nav-link{position:relative;display:flex;align-items:center;gap:11px;width:100%;min-height:38px;padding:0 10px;border:0;border-radius:var(--r-sm);background:transparent;text-align:left;
   color:var(--nav-text);font-size:14.5px;font-weight:500;transition-property:background-color,color;transition-duration:150ms}
-.nav-link:hover:not(:disabled){background:var(--nav-hover);color:#fff}
-.nav-link[aria-current="page"]{background:var(--nav-active);color:#fff;font-weight:600}
+.nav-link:hover:not(:disabled){background:var(--nav-hover);color:var(--nav-strong)}
+.nav-link[aria-current="page"]{background:var(--nav-active);color:var(--nav-strong);font-weight:600}
 .nav-link[aria-current="page"]::before{content:"";position:absolute;left:-12px;top:7px;bottom:7px;width:3px;border-radius:0 2px 2px 0;background:var(--brand)}
 .nav-link:disabled{cursor:not-allowed;color:var(--nav-dim)}
 .nav-link .nl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.area-no{width:24px;height:24px;flex:none;border-radius:3px;display:grid;place-items:center;font:600 12px var(--font-head);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.24)}
-.nav-link[aria-current="page"] .area-no{background:var(--brand);box-shadow:none}
-.nav-link:disabled .area-no{color:var(--nav-dim);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.area-no{width:24px;height:24px;flex:none;border-radius:3px;display:grid;place-items:center;font:600 12px var(--font-head);color:var(--nav-strong);box-shadow:inset 0 0 0 1px var(--nav-ring)}
+.nav-link[aria-current="page"] .area-no{background:var(--brand);box-shadow:none;color:#fff}
+.nav-link:disabled .area-no{color:var(--nav-dim);box-shadow:inset 0 0 0 1px var(--nav-line)}
 .nav-link .dot-s{box-shadow:0 0 0 3px var(--nav-bg)}
 .nav-link .count{min-width:22px;height:20px;padding:0 6px;border-radius:3px;background:var(--brand);color:#fff;font:700 11px/20px var(--font-head);text-align:center}
 .nav-link .tag{font-size:12.5px;color:var(--nav-dim);white-space:nowrap}
 .nav-foot{border-top:1px solid var(--nav-line);padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .me{display:flex;align-items:center;gap:10px}
 .avatar{width:32px;height:32px;border-radius:50%;background:#3a3a3a;display:grid;place-items:center;font:600 11.5px var(--font-head);color:#fff;flex:none}
-.me-name{font-size:14px;font-weight:600;line-height:1.2;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.me-name{font-size:14px;font-weight:600;line-height:1.2;color:var(--nav-strong);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .me-role{font-size:12.5px;color:var(--nav-dim);line-height:1.2}
-.nav .btn.ghost{color:var(--nav-text)} .nav .btn.ghost:hover{background:var(--nav-hover);color:#fff}
-.theme{display:flex;padding:2px;gap:2px;border-radius:var(--r-sm);background:#111}
+.nav .btn.ghost{color:var(--nav-text)} .nav .btn.ghost:hover{background:var(--nav-hover);color:var(--nav-strong)}
+.theme{display:flex;padding:2px;gap:2px;border-radius:var(--r-sm);background:var(--nav-switch)}
 .theme button{flex:1;height:26px;border:0;border-radius:3px;background:transparent;font-size:12.5px;font-weight:600;color:var(--nav-dim)}
-.theme button:hover{color:#fff}
-.theme button[aria-pressed="true"]{background:var(--nav-active);color:#fff}
+.theme button:hover{color:var(--nav-strong)}
+.theme button[aria-pressed="true"]{background:var(--nav-pressed);color:var(--nav-strong);box-shadow:0 1px 2px rgba(0,0,0,.12)}
 
 .main{flex:1;min-width:0;display:flex;flex-direction:column}
 .content{padding-block:18px 40px;padding-left:max(var(--gutter),env(safe-area-inset-left,0px));padding-right:max(var(--gutter),env(safe-area-inset-right,0px));
@@ -465,6 +476,20 @@ button.tile:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .row-link.static{cursor:default}
 .row-link.static .loc{color:var(--text)}
 
+/* ---------- responses and clickable log ---------- */
+.alert-resp{display:flex;gap:6px;align-items:baseline;margin-top:6px;font-size:13.5px;color:var(--ok)}
+.alert-resp .icon{flex:none;align-self:center}
+.alert-resp span{color:var(--text-2)} .alert-resp b{color:var(--text);font-weight:600}
+.att-done-head{padding:12px 22px 4px;border-top:1px solid var(--border);font-size:13px;font-weight:600;color:var(--text-2)}
+.att-done{display:grid;grid-template-columns:52px minmax(0,1fr);gap:2px 14px;width:100%;padding:8px 22px;border:0;background:transparent;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.att-done:hover{background:var(--bg-hover)}
+.att-done .alert-resp{grid-column:2;margin-top:0}
+.att-done > .num{color:var(--text-2);font-weight:600}
+button.log{width:100%;border-left:0;border-right:0;border-top:0;background:transparent;text-align:left;font:inherit;color:inherit;cursor:pointer;grid-template-columns:54px 104px minmax(0,1fr) 16px}
+button.log:hover{background:var(--bg-hover)}
+button.log:focus-visible,.att-done:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+.log-go{transform:rotate(-90deg);color:var(--text-3);align-self:center}
+
 /* ---------- responsive ---------- */
 @media (max-width:1280px){
   .cams{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -492,7 +517,9 @@ button.tile:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
   .nav-head{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:10px 12px 10px 20px;border-bottom:1px solid var(--nav-line)}
   .nav-head img{height:28px;width:auto}
   .scrim{position:fixed;inset:0;z-index:25;background:rgba(0,0,0,.4)}
-  .menu-btn{display:inline-flex}
+  .menu-btn,#navClose{display:inline-flex}
+  .shell.nav-mini .nav{width:min(300px,86vw)}
+  .shell.nav-mini .nav .nl,.shell.nav-mini .nav-label,.shell.nav-mini .theme{display:revert}
   .fresh-label{display:none}
   .area-head h1,.view-head h1{font-size:24px}
   .kpi-band{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -523,6 +550,7 @@ button.tile:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
   .ov-lower{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:640px){
+  button.log{grid-template-columns:48px minmax(0,1fr)} .log-go{display:none}
   .ov-head h1{font-size:26px}
   .tiles{grid-template-columns:minmax(0,1fr)}
   .tile-img{aspect-ratio:21/9}
@@ -587,14 +615,14 @@ button.tile:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
     <button class="btn ghost icon-only menu-btn" id="navOpen" aria-label="Open menu"><svg class="icon md"><use href="#i-menu"/></svg></button>
     <div class="brand"><img class="logo-img on-light" src="assets/img/MIDAS-Logo12.png" alt="MIDAS Safety" width="238" height="79"><img class="logo-img on-dark" src="assets/img/MIDAS-Logo12-light.png" alt="MIDAS Safety" width="238" height="79"><span class="brand-sep"></span><span class="brand-product">Production monitoring</span></div>
     <div class="top-right">
-      <span class="fresh" id="fresh"><i></i><span><span class="fresh-label" id="freshLabel">Live · updated </span><span class="num" id="freshTime"></span></span></span>
+      <span class="fresh" id="fresh"><i></i><span><span class="fresh-label" id="freshLabel">Live, updated </span><span class="num" id="freshTime"></span></span></span>
       <button class="btn ghost icon-only bell" data-view="alerts" aria-label="Alerts"><svg class="icon md"><use href="#i-bell"/></svg><span class="badge num" id="bellCount" aria-live="polite"></span></button>
     </div>
   </header>
   <div class="frame">
   <aside class="nav" id="nav" aria-label="Main navigation">
     <div class="nav-head">
-      <img src="assets/img/MIDAS-Logo12-light.png" alt="MIDAS Safety" width="238" height="79">
+      <img class="logo-img on-light" src="assets/img/MIDAS-Logo12.png" alt="MIDAS Safety" width="238" height="79"><img class="logo-img on-dark" src="assets/img/MIDAS-Logo12-light.png" alt="MIDAS Safety" width="238" height="79">
       <button class="btn ghost icon-only menu-btn" id="navClose" aria-label="Close menu"><svg class="icon md"><use href="#i-x"/></svg></button>
     </div>
     <div class="nav-scroll">
@@ -631,6 +659,7 @@ button.tile:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
         <article class="card att" id="ovAtt" aria-labelledby="ovAttTitle">
           <div class="card-head"><div><h2 id="ovAttTitle">Needs a response</h2><div class="sub" id="ovAttSub"></div></div><button class="btn link" data-view="alerts">All alerts</button></div>
           <div id="ovAttList"></div>
+          <div id="ovDone"></div>
         </article>
         <section aria-labelledby="ovAreasTitle">
           <h2 class="ov-h2" id="ovAreasTitle">Production areas</h2>
@@ -687,7 +716,7 @@ button.tile:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
       <!-- alerts list -->
       <section class="view" id="view-alerts" hidden>
         <div class="view-head"><div><h1>Alerts</h1><p>Staffing, line and camera alerts from today. Open one to see the screenshot and respond.</p></div>
-          <div class="pills" id="alertFilter" role="group" aria-label="Filter alerts"><button class="pill-btn" data-f="open" aria-pressed="true">Needs response</button><button class="pill-btn" data-f="all" aria-pressed="false">All today</button></div></div>
+          <div class="pills" id="alertFilter" role="group" aria-label="Filter alerts"><button class="pill-btn" data-f="open" aria-pressed="true">Needs response</button><button class="pill-btn" data-f="done" aria-pressed="false">Dealt with</button><button class="pill-btn" data-f="all" aria-pressed="false">All today</button></div></div>
         <div class="toolbar"><div class="search"><svg class="icon"><use href="#i-search"/></svg><input class="input" id="alertSearch" type="search" placeholder="Search alerts by area, camera, type or time" aria-label="Search alerts"></div></div>
         <div class="alert-list" id="alertList"></div>
         <div class="note"><svg class="icon"><use href="#i-info"/></svg><span>Where the violation screenshot comes from is still open: MIDAS backend, another team, or captured from the stream. "Mark dealt with" fills acknowledged_by, acknowledged_at and notes in staffing_violations.</span></div>
@@ -798,13 +827,13 @@ function alertsToday(){
   const out = [];
   viol.filter(v => v.alert_triggered && (v.alert_sent_at >= TODAY || !v.ended_at)).forEach(v => out.push({kind:"staffing", id:"v"+v.id, v, at:v.alert_sent_at,
     title:`Area 2 short-staffed, ${v.min_workers_seen} of ${v.workers_expected} present`,
-    meta:`Short since ${t(v.started_at)} · ${v.ended_at ? mins(v.ended_at - v.started_at)+" min" : mins(NOW - v.started_at)+" min so far"}`,
+    meta:`Short since ${t(v.started_at)}, ${v.ended_at ? mins(v.ended_at - v.started_at)+" min" : mins(NOW - v.started_at)+" min so far"}`,
     needs: v.status === "alerted" && !v.acknowledged_at, st:vState(v)}));
-  D.lineStops.filter(s => s.started_at >= TODAY).forEach((s,i) => out.push({kind:"stop", id:"s"+i, s, at:s.started_at + 10*MIN,
-    title:`Area 1 line stopped, no gloves for ${s.minutes} min`, meta:`${t(s.started_at)} to ${t(s.ended_at)} · outside a scheduled break`, needs:false, st:{label:"Ended",cls:""}}));
-  camEvents.filter(e => e.started_at >= TODAY || !e.ended_at).forEach((e,i) => out.push({kind:"camera", id:"c"+i, e, at:e.started_at,
+  D.lineStops.filter(s => s.started_at >= TODAY).forEach(s => out.push({kind:"stop", id:"s"+D.lineStops.indexOf(s), s, at:s.started_at + 10*MIN,
+    title:`Area 1 line stopped, no gloves for ${s.minutes} min`, meta:`${t(s.started_at)} to ${t(s.ended_at)}, outside a scheduled break`, needs:false, st:{label:"Ended",cls:""}}));
+  camEvents.filter(e => e.started_at >= TODAY || !e.ended_at).forEach(e => out.push({kind:"camera", id:"c"+camEvents.indexOf(e), e, at:e.started_at,
     title: e.type === "offline" ? `${e.camera} offline` : `${e.camera} view obstructed`,
-    meta: e.ended_at ? `${t(e.started_at)} to ${t(e.ended_at)} · reported by CCTV health` : `Since ${t(e.started_at)} · reported by CCTV health`,
+    meta: e.ended_at ? `${t(e.started_at)} to ${t(e.ended_at)}, reported by CCTV health` : `Since ${t(e.started_at)}, reported by CCTV health`,
     needs: !e.ended_at && !e.ack, st: e.ended_at ? {label:"Ended",cls:""} : e.ack ? {label:"Acknowledged",cls:"warn"} : {label:"Needs response",cls:"crit"}}));
   return out.sort((a,b) => b.at - a.at);
 }
@@ -827,7 +856,7 @@ function renderChrome(){
   $("#navCams").textContent = `${D.cameras.filter(c=>c.status==="online").length}/${D.cameras.length}`;
   $("#crumbCur").textContent = state.view.startsWith("area-") ? AREAS[area()-1].name : VIEW_NAMES[state.view];
   $("#freshTime").textContent = ts(state.stale ? NOW - 8*MIN : NOW - 5000);
-  $("#freshLabel").textContent = state.stale ? "Stale · last update " : "Live · updated ";
+  $("#freshLabel").textContent = state.stale ? "Stale, last update " : "Live, updated ";
   $("#fresh").classList.toggle("stale", state.stale);
   $("#staleBanner").hidden = !state.stale; $("#staleTime").textContent = t(NOW - 8*MIN);
   const open = alertsToday().find(x => x.needs && x.kind === "staffing");
@@ -835,18 +864,35 @@ function renderChrome(){
   if(open) $("#alertBannerText").innerHTML = `<b>Area 2 is short-staffed.</b> ${open.v.min_workers_seen} of ${open.v.workers_expected} workers present for <span class="num">${mins(NOW-open.v.started_at)}</span> min. Alert sent ${t(open.v.alert_sent_at)}, no response yet.`;
 }
 
+/* ---------- responses ---------- */
+// An alert counts as handled once someone marked it dealt with or dismissed it.
+const handled = a => !!((a.v && a.v.acknowledged_at) || (a.e && a.e.ack));
+function handledLine(a){
+  if(a.v && a.v.acknowledged_at) return `<div class="alert-resp">${icon("check")}<span>${a.v.status==="dismissed"?"Dismissed":"Dealt with"} by <b>${esc(a.v.acknowledged_by)}</b> at <span class="num">${t(a.v.acknowledged_at)}</span>${a.v.notes?`. ${esc(a.v.notes)}`:""}</span></div>`;
+  if(a.e && a.e.ack) return `<div class="alert-resp">${icon("check")}<span>Dealt with by <b>${esc(a.e.ackBy||"")}</b> at <span class="num">${t(a.e.ack)}</span>${a.e.note?`. ${esc(a.e.note)}`:""}</span></div>`;
+  return "";
+}
+// Where a log row leads: its alert if it is in today's list, else the area or camera wall.
+function logTarget(x){
+  if(x.go && alertsToday().some(a => a.id === x.go)) return `data-goalert="${x.go}"`;
+  return `data-view="${x.cat==="Camera" ? "cameras" : x.cat==="Line" ? "area-1" : "area-2"}"`;
+}
+const logRow = x => `<button class="log" ${logTarget(x)}><time>${t(x.at)}</time><span class="cat"><i class="${x.d}"></i>${x.cat}</span><span class="log-text">${esc(x.text)}${x.sub?`<small>${esc(x.sub)}</small>`:""}</span>${icon("chevron","icon log-go")}</button>`;
+
 /* ---------- overview ----------
    First screen. Order follows the senior team's ask: anything that needs a response, then the
    four areas at a glance, then the latest events and the health of cameras and the data link. */
 const ago = ms => { const m = mins(NOW - ms); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.floor(m/60)} h ${m%60} min ago`; };
 function renderOverview(){
   const al = alertsToday(), needs = al.filter(x => x.needs), live = areaLive(), dis = state.stale ? "disabled" : "";
-  const handled = al.filter(x => (x.v && x.v.acknowledged_at) || (x.e && x.e.ack)).length;
+  const handledN = al.filter(handled).length;
   $("#ovHeadline").textContent = needs.length === 0 ? "Nothing needs a response" : needs.length === 1 ? "1 alert needs a response" : `${needs.length} alerts need a response`;
-  $("#ovSub").textContent = `Plant status at ${t(NOW)} on ${fDL.format(NOW)}. ${al.length} alert${al.length===1?"":"s"} so far today, ${handled} marked dealt with.`;
+  $("#ovSub").textContent = `Plant status at ${t(NOW)} on ${fDL.format(NOW)}. ${al.length} alert${al.length===1?"":"s"} so far today, ${handledN} marked dealt with.`;
   $("#ovStatus").innerHTML = state.stale ? statusChip({label:"Data link lost", cls:"crit"}) : "";
   $("#ovAtt").classList.toggle("urgent", needs.length > 0);
   $("#ovAttSub").textContent = needs.length ? "Newest first. Mark each one dealt with once someone has acted." : "New alerts from any area appear here first.";
+  const done = al.filter(handled);
+  $("#ovDone").innerHTML = done.length ? `<div class="att-done-head">Dealt with today</div>` + done.map(x => `<button class="att-done" data-goalert="${x.id}"><span class="num">${t(x.at)}</span><span class="grow">${esc(x.title)}</span>${handledLine(x)}</button>`).join("") : "";
   $("#ovAttList").innerHTML = needs.length ? needs.map(x => `<div class="att-row">
       <div class="att-when"><b class="num">${t(x.at)}</b><small>${ago(x.at)}</small></div>
       ${x.kind==="staffing" ? `<span class="att-media"><img src="assets/img/cam02-area2-station-thumb.jpg" alt="Violation screenshot, Area 2"></span>` : `<span class="att-media ico">${icon(x.kind==="camera"?"video-off":"pause","icon md")}</span>`}
@@ -869,7 +915,7 @@ function renderOverview(){
     return `<button class="tile ${s.cls}" data-view="area-${a.id}" aria-label="${esc(a.name)}, ${s.label}. Open area dashboard">${head}<div class="tile-body"><div class="tile-top"><h3>${esc(name)}</h3>${pill(s)}</div><div class="tile-fig">${f.big}</div><div class="tile-foot num">${f.foot}</div></div></button>`;
   }).join("");
 
-  $("#ovLog").innerHTML = logEvents().slice(0, 7).map(x => `<div class="log"><time>${t(x.at)}</time><span class="cat"><i class="${x.d}"></i>${x.cat}</span><div class="log-text">${esc(x.text)}${x.sub?`<small>${esc(x.sub)}</small>`:""}</div></div>`).join("");
+  $("#ovLog").innerHTML = logEvents().slice(0, 7).map(logRow).join("");
 
   const up = D.cameras.filter(c => c.status === "online").length, down = D.cameras.filter(c => c.status !== "online");
   $("#ovHealthSub").textContent = `${up} of ${D.cameras.length} cameras online, from CCTV health`;
@@ -894,13 +940,13 @@ function renderArea(){
   $("#liveMeta").innerHTML = `<span>Last frame <b class="num" id="liveFrame">${ts(frame)}</b></span><span>Camera health: <b>${cam && cam.status === "online" ? "online" : "offline"}</b></span>`;
   const al = alertsToday(), needs = al.filter(x => x.needs);
   $("#wAlertsCard").classList.toggle("urgent", needs.length > 0);
-  $("#wAlertsSub").textContent = needs.length ? `${needs.length} open · ${al.length} today` : `None open · ${al.length} today`;
+  $("#wAlertsSub").textContent = needs.length ? `${needs.length} open, ${al.length} today` : `None open, ${al.length} today`;
   $("#wAlerts").innerHTML = needs.length ? needs.map(x => `<button class="row-link" data-goalert="${x.id}">
       ${x.kind==="staffing"?`<span class="row-thumb"><img src="assets/img/cam02-area2-station-thumb.jpg" alt=""></span>`:`<span class="row-ico crit">${icon(x.kind==="camera"?"video-off":"pause")}</span>`}
       <span class="grow"><span class="t">${esc(x.title)}</span><span class="s num">${esc(x.meta)}</span></span>${icon("chevron")}</button>`).join("")
     : `<div class="empty">${icon("check-circle")}<b>All handled</b><span>New alerts appear here.</span></div>`;
   const up = D.cameras.filter(c => c.status === "online").length;
-  $("#wCamsSub").textContent = `${up} of ${D.cameras.length} online · from CCTV health`;
+  $("#wCamsSub").textContent = `${up} of ${D.cameras.length} online, from CCTV health`;
   $("#wCams").innerHTML = D.cameras.map(c => { const down = c.status !== "online", ar = AREAS.find(x => x.cam === c.id && !x.disabled);
     return `<button class="row-link compact" data-view="${ar ? "area-"+ar.id : "cameras"}"><span class="dot-s ${down?"crit":"ok"}"></span><span class="id">${c.id}</span><span class="loc">${esc(c.location)}</span><span class="st ${down?"down":""}">${down?`Offline ${t(c.lastSeen)}`:"Online"}</span></button>`; }).join("");
   renderStats(); renderChart(); renderTable();
@@ -1028,44 +1074,45 @@ function alertCard(a){
         ${v.acknowledged_by?`<dt>Responded</dt><dd>${esc(v.acknowledged_by)}, ${t(v.acknowledged_at)}</dd>`:""}${v.notes?`<dt>Note</dt><dd>${esc(v.notes)}</dd>`:""}</dl>
       ${a.needs?`<div class="field"><label for="note-${a.id}">Note for the log</label><textarea class="input" id="note-${a.id}" rows="2" placeholder="What was done, for example: relief operator sent"></textarea></div>
         <div class="actions"><button class="btn primary" data-ack="${a.id}" ${dis}>${icon("check")}Mark dealt with</button><button class="btn" data-dismiss="${a.id}" ${dis}>Dismiss as false alarm</button></div>`:""}</div></div>`; }
-  if(open && a.kind === "camera") detail = `<div class="alert-detail" style="grid-template-columns:minmax(0,1fr)"><dl class="kv"><dt>Camera</dt><dd>${a.e.camera}</dd><dt>Since</dt><dd>${d(a.e.started_at)} ${ts(a.e.started_at)}</dd><dt>Source</dt><dd>CCTV health monitoring project</dd></dl>
+  if(open && a.kind === "camera") detail = `<div class="alert-detail" style="grid-template-columns:minmax(0,1fr)"><dl class="kv"><dt>Camera</dt><dd>${a.e.camera}</dd><dt>Since</dt><dd>${d(a.e.started_at)} ${ts(a.e.started_at)}</dd><dt>Source</dt><dd>CCTV health monitoring project</dd>${a.e.ack?`<dt>Responded</dt><dd>${esc(a.e.ackBy||"")}, ${t(a.e.ack)}</dd><dt>Note</dt><dd>${esc(a.e.note||"")}</dd>`:""}</dl>
     ${a.needs?`<div class="actions"><button class="btn primary" data-ack="${a.id}" ${dis}>${icon("check")}Mark dealt with</button></div>`:""}</div>`;
   if(open && a.kind === "stop") detail = `<div class="alert-detail" style="grid-template-columns:minmax(0,1fr)"><dl class="kv"><dt>Stopped</dt><dd>${ts(a.s.started_at)}</dd><dt>Restarted</dt><dd>${ts(a.s.ended_at)}</dd><dt>Duration</dt><dd>${a.s.minutes} min</dd></dl>
     <div class="note"><svg class="icon"><use href="#i-info"/></svg><span>Derived from gaps between cycles longer than 10 min outside a scheduled break (UN.1.8). The rule is not in DATA_SPEC.</span></div></div>`;
   return `<article class="alert sev-${a.st.cls||"none"}" id="alert-${a.id}"><div class="alert-main">
     <div class="alert-time"><b class="num">${t(a.at)}</b><small>${d(a.at)}</small></div>${media}
-    <div class="alert-body"><div class="alert-kicker">${esc(alertWhere(a))}</div><div class="alert-title">${esc(a.title)}</div><div class="alert-meta num">${esc(a.meta)}</div></div>
+    <div class="alert-body"><div class="alert-kicker">${esc(alertWhere(a))}</div><div class="alert-title">${esc(a.title)}</div><div class="alert-meta num">${esc(a.meta)}</div>${handledLine(a)}</div>
     <div class="alert-side">${pill(a.st)}<button class="btn ${a.needs&&!open?"primary":"ghost"}" data-open="${a.id}" aria-expanded="${open}">${open?"Hide details":a.needs?"Respond":"Details"}${icon("chevron")}</button></div>
   </div>${detail}</article>`;
 }
 // Where an alert happened, for the line above its title.
 function alertWhere(a){
-  if(a.kind === "staffing") return "Area 2 · Hand former station · Staffing";
-  if(a.kind === "stop") return "Area 1 · Glove unloading · Production line";
-  const c = D.cameras.find(x => x.id === a.e.camera); return `${c ? c.location : a.e.camera} · Camera health`;
+  if(a.kind === "staffing") return "Area 2, hand former station, staffing";
+  if(a.kind === "stop") return "Area 1, glove unloading, production line";
+  const c = D.cameras.find(x => x.id === a.e.camera); return `${c ? c.location : a.e.camera}, camera health`;
 }
 const ALERT_KIND = {staffing:"staffing shortage area 2", stop:"line stop gloves area 1", camera:"camera cctv health"};
 function renderAlerts(){
   const q = ($("#alertSearch").value || "").trim().toLowerCase();
-  const all = alertsToday(), list = (state.alertFilter === "open" ? all.filter(a => a.needs) : all)
+  const all = alertsToday(), list = (state.alertFilter === "open" ? all.filter(a => a.needs) : state.alertFilter === "done" ? all.filter(handled) : all)
     .filter(a => !q || `${ALERT_KIND[a.kind]||""} ${a.title} ${a.meta} ${t(a.at)}`.toLowerCase().includes(q));
   if(q && !list.length){ $$("#alertFilter button").forEach(x => x.setAttribute("aria-pressed", x.dataset.f === state.alertFilter));
     $("#alertList").innerHTML = `<div class="card empty">${icon("search")}<b>No alerts match</b><span>Try a shorter search or switch to "All today".</span></div>`; return; }
   $$("#alertFilter button").forEach(x => x.setAttribute("aria-pressed", x.dataset.f === state.alertFilter));
   $("#alertList").innerHTML = list.length ? list.map(alertCard).join("") :
-    `<div class="card empty">${icon("check-circle")}<b>No alerts need a response</b><span>Switch to "All today" to see the ones already handled.</span></div>`;
+    (state.alertFilter === "done" ? `<div class="card empty">${icon("check-circle")}<b>Nothing marked dealt with yet today</b><span>Alerts appear here once someone marks them dealt with or dismisses them.</span></div>`
+     : `<div class="card empty">${icon("check-circle")}<b>No alerts need a response</b><span>Switch to "Dealt with" to see who handled what.</span></div>`);
 }
 
 /* ---------- logbook ---------- */
 function logEvents(){
   const ev = [];
   viol.forEach(v => {
-    ev.push({at:v.started_at, d:v.alert_triggered?"crit":"warn", text:`Area 2 short-staffed, ${v.min_workers_seen} of ${v.workers_expected} present`, sub:"Violation opened after 30 s", cat:"Staffing"});
-    if(v.alert_sent_at) ev.push({at:v.alert_sent_at, d:"crit", text:"Staffing alert sent to supervisors", sub:`Area 2 short for ${v.alert_after_sec/60} min`, cat:"Staffing"});
-    if(v.acknowledged_at) ev.push({at:v.acknowledged_at, d:"info", text:`${v.status==="dismissed"?"Alert dismissed":"Alert dealt with"} by ${v.acknowledged_by}`, sub:v.notes||"", cat:"Staffing"});
-    if(v.ended_at) ev.push({at:v.ended_at, d:"ok", text:"Area 2 back to full staffing", sub:`Short for ${mins(v.ended_at-v.started_at)} min`, cat:"Staffing"}); });
-  D.lineStops.forEach(s => { ev.push({at:s.started_at, d:"warn", text:"Area 1 line stopped", sub:"No cycle completed, outside a scheduled break", cat:"Line"}); ev.push({at:s.ended_at, d:"ok", text:"Area 1 line restarted", sub:`Stopped for ${s.minutes} min`, cat:"Line"}); });
-  camEvents.forEach(e => { ev.push({at:e.started_at, d:"warn", text:`${e.camera} ${e.type==="offline"?"went offline":"view obstructed"}`, sub:"Reported by CCTV health", cat:"Camera"}); if(e.ended_at) ev.push({at:e.ended_at, d:"ok", text:`${e.camera} back online`, sub:"", cat:"Camera"}); });
+    ev.push({at:v.started_at, d:v.alert_triggered?"crit":"warn", text:`Area 2 short-staffed, ${v.min_workers_seen} of ${v.workers_expected} present`, sub:"Violation opened after 30 s", cat:"Staffing", go:"v"+v.id});
+    if(v.alert_sent_at) ev.push({at:v.alert_sent_at, d:"crit", text:"Staffing alert sent to supervisors", sub:`Area 2 short for ${v.alert_after_sec/60} min`, cat:"Staffing", go:"v"+v.id});
+    if(v.acknowledged_at) ev.push({at:v.acknowledged_at, d:"info", text:`${v.status==="dismissed"?"Alert dismissed":"Alert dealt with"} by ${v.acknowledged_by}`, sub:v.notes||"", cat:"Staffing", go:"v"+v.id});
+    if(v.ended_at) ev.push({at:v.ended_at, d:"ok", text:"Area 2 back to full staffing", sub:`Short for ${mins(v.ended_at-v.started_at)} min`, cat:"Staffing", go:"v"+v.id}); });
+  D.lineStops.forEach((s,i) => { ev.push({at:s.started_at, d:"warn", text:"Area 1 line stopped", sub:"No cycle completed, outside a scheduled break", cat:"Line", go:"s"+i}); ev.push({at:s.ended_at, d:"ok", text:"Area 1 line restarted", sub:`Stopped for ${s.minutes} min`, cat:"Line", go:"s"+i}); });
+  camEvents.forEach((e,i) => { ev.push({at:e.started_at, d:"warn", text:`${e.camera} ${e.type==="offline"?"went offline":"view obstructed"}`, sub:"Reported by CCTV health", cat:"Camera", go:"c"+i}); if(e.ack) ev.push({at:e.ack, d:"info", text:`${e.camera} alert dealt with by ${e.ackBy}`, sub:e.note||"", cat:"Camera", go:"c"+i}); if(e.ended_at) ev.push({at:e.ended_at, d:"ok", text:`${e.camera} back online`, sub:"", cat:"Camera", go:"c"+i}); });
   return ev.filter(x => x.at <= NOW).sort((a,b) => b.at - a.at);
 }
 function renderLog(){
@@ -1073,7 +1120,7 @@ function renderLog(){
   const ev = logEvents().filter(x => (!q || (x.text+" "+x.sub).toLowerCase().includes(q)) && (day==="all" || fDL.format(x.at)===day) && (cat==="all" || x.cat===cat));
   if(!ev.length){ $("#logList").innerHTML = `<div class="empty">${icon("search")}<b>No events match</b><span>Try a shorter search, another category or "All days".</span></div>`; return; }
   const g = {}; ev.forEach(x => (g[fDL.format(x.at)] ||= []).push(x));
-  $("#logList").innerHTML = Object.entries(g).map(([k,xs]) => `<div class="log-day"><span>${k}</span><span>${xs.length} event${xs.length===1?"":"s"}</span></div>${xs.map(x => `<div class="log"><time>${t(x.at)}</time><span class="cat"><i class="${x.d}"></i>${x.cat}</span><div class="log-text">${esc(x.text)}${x.sub?`<small>${esc(x.sub)}</small>`:""}</div></div>`).join("")}`).join("");
+  $("#logList").innerHTML = Object.entries(g).map(([k,xs]) => `<div class="log-day"><span>${k}</span><span>${xs.length} event${xs.length===1?"":"s"}</span></div>${xs.map(logRow).join("")}`).join("");
 }
 $("#alertSearch").addEventListener("input", () => renderAlerts());
 function initLog(){ $("#logDay").innerHTML = `<option value="all">All days</option>` + [...new Set(logEvents().map(x => fDL.format(x.at)))].map(x => `<option>${x}</option>`).join("");
@@ -1130,19 +1177,22 @@ function toast(msg){ let el = $("#toast"); if(!el){ el = document.createElement(
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if(!b || b.disabled) return;
   if(b.dataset.view){ go(b.dataset.view); return; }
-  if(b.dataset.goalert){ state.openAlert = b.dataset.goalert; state.alertFilter = "open"; go("alerts"); document.getElementById("alert-"+b.dataset.goalert)?.scrollIntoView({block:"center"}); return; }
+  if(b.dataset.goalert){ const x = alertsToday().find(y => y.id === b.dataset.goalert); state.openAlert = b.dataset.goalert; state.alertFilter = !x || x.needs ? "open" : handled(x) ? "done" : "all"; go("alerts"); document.getElementById("alert-"+b.dataset.goalert)?.scrollIntoView({block:"center"}); return; }
   if(b.dataset.open){ state.openAlert = state.openAlert === b.dataset.open ? null : b.dataset.open; renderAlerts(); return; }
   if(b.dataset.ack || b.dataset.dismiss){
     const id = b.dataset.ack || b.dataset.dismiss, a = alertsToday().find(x => x.id === id), note = (document.getElementById("note-"+id)||{}).value || "";
     if(a.kind === "staffing"){ Object.assign(a.v, {acknowledged_by:me(), acknowledged_at:NOW, notes: note || (b.dataset.dismiss ? "Dismissed as false alarm." : "Dealt with.")}); if(b.dataset.dismiss) a.v.status = "dismissed"; }
-    if(a.kind === "camera") a.e.ack = NOW;
+    if(a.kind === "camera"){ a.e.ack = NOW; a.e.ackBy = me(); a.e.note = note || "Dealt with."; }
     state.openAlert = null; renderAll(); toast(b.dataset.dismiss ? "Alert dismissed and logged" : "Marked as dealt with and logged"); return; }
   if(b.dataset.range){ state.range = b.dataset.range; $$("#rangeSeg button").forEach(x => x.setAttribute("aria-pressed", x===b)); renderChart(); return; }
   if(b.dataset.f){ state.alertFilter = b.dataset.f; renderAlerts(); return; }
   if(b.dataset.t){ setTheme(b.dataset.t); }
 });
 $("#bannerView").addEventListener("click", () => { const a = alertsToday().find(x => x.needs && x.kind === "staffing"); state.openAlert = a && a.id; state.alertFilter = "open"; go("alerts"); });
-$("#navOpen").addEventListener("click", () => { $("#appView").classList.add("nav-open"); $("#scrim").hidden = false; });
+const DRAWER = matchMedia("(max-width:860px)");
+function setMini(on){ $("#appView").classList.toggle("nav-mini", on); $("#navOpen").setAttribute("aria-label", on ? "Expand menu" : "Collapse menu"); $("#navOpen").setAttribute("aria-expanded", String(!on));
+  $$("#nav .nav-link").forEach(b => { const l = b.querySelector(".nl"); if(on && l) b.title = l.textContent; else b.title = ""; }); try{ localStorage.setItem("midas-nav-mini", on ? "1" : "0"); }catch{} }
+$("#navOpen").addEventListener("click", () => { if(DRAWER.matches){ $("#appView").classList.add("nav-open"); $("#scrim").hidden = false; } else setMini(!$("#appView").classList.contains("nav-mini")); });
 const closeNav = () => { $("#appView").classList.remove("nav-open"); $("#scrim").hidden = true; };
 $("#navClose").addEventListener("click", closeNav); $("#scrim").addEventListener("click", closeNav);
 addEventListener("keydown", e => { if(e.key === "Escape") closeNav(); });
@@ -1195,6 +1245,7 @@ function renderAll(){
 }
 
 try{ const m = localStorage.getItem("midas-theme"); if(m) setTheme(m); }catch{}
+try{ if(localStorage.getItem("midas-nav-mini") === "1" && !DRAWER.matches) setMini(true); }catch{}
 initLog();
 showApp((store.get("midas-session") || "").endsWith(DOMAIN));
 </script>
