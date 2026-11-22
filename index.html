@@ -1,0 +1,1081 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MIDAS Production Monitoring</title>
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<style>
+/* MIDAS Production Monitoring.
+   Identity from midassafety.com: charcoal, MIDAS red, Montserrat for headings and figures.
+   Colour carries meaning: red = critical / brand action, amber = warning, green = running, grey = inactive. */
+:root{
+  --bg:#f1f1ef; --bg-elev:#ffffff; --bg-2:#f6f6f4; --bg-3:#e6e6e3; --bg-hover:#f4f4f2; --bg-inverse:#1c1c1c; --bg-inverse-hover:#3a3a3a;
+  --header-bg:#ffffff;
+  --border:#e5e5e2; --border-ctl:#cdcdc9; --border-strong:#1c1c1c;
+  --edge:0 0 0 1px rgba(0,0,0,.055),0 1px 2px rgba(0,0,0,.04);
+  --text:#1c1c1c; --text-2:#585858; --text-3:#757575; --on-inverse:#ffffff;
+  --brand:#b02c27; --brand-hover:#93231f; --on-brand:#ffffff;
+  --sel-bg:#f6e2e1;
+  --ok:#2b7a3d; --ok-bg:#e3f2e6; --warn:#8a5600; --warn-bg:#fcf0d6; --amber:#d9920f; --crit:#b02c27; --crit-bg:#fae3e1;
+  --info:#2f5b82; --info-bg:#e8eff5; --idle:#a3a3a0;
+  --chart-bar:#c4c4c1; --chart-short:#d9920f; --chart-grid:#ececea; --band-crit:rgba(176,44,39,.10); --band-warn:rgba(217,146,15,.16); --line:#1c1c1c;
+  --nav-bg:#1c1c1c; --nav-hover:#262626; --nav-active:#2e2e2e; --nav-text:rgba(255,255,255,.74); --nav-dim:rgba(255,255,255,.44); --nav-line:#2e2e2e;
+  --menu-shadow:0 2px 6px rgba(0,0,0,.08),0 10px 24px rgba(0,0,0,.14);
+  --img-outline:rgba(0,0,0,.1);
+  --font:"Source Sans 3","Segoe UI",system-ui,-apple-system,sans-serif; --font-head:"Montserrat","Segoe UI",system-ui,sans-serif;
+  --font-osd:ui-monospace,"Cascadia Mono",Consolas,"SFMono-Regular",monospace;
+  --r-sm:4px; --r:6px; --nav-w:248px; --head-h:60px; --gutter:28px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#111111; --bg-elev:#1b1b1b; --bg-2:#222222; --bg-3:#303030; --bg-hover:#232323; --bg-inverse:#ededed; --bg-inverse-hover:#d6d6d6;
+  --header-bg:#1b1b1b;
+  --border:#2c2c2c; --border-ctl:#454545; --border-strong:#e6e6e6; --edge:0 0 0 1px rgba(255,255,255,.06);
+  --text:#efefef; --text-2:#b0b0ae; --text-3:#8a8a8a; --on-inverse:#1c1c1c;
+  --brand:#c0342e; --brand-hover:#d4443d; --sel-bg:#3b1a19;
+  --ok:#7cc78b; --ok-bg:#16291b; --warn:#e6b65c; --warn-bg:#33270e; --amber:#e0a33a; --crit:#f0877f; --crit-bg:#3a1817;
+  --info:#9fc2e0; --info-bg:#1a2633; --idle:#666666;
+  --chart-bar:#555555; --chart-short:#e0a33a; --chart-grid:#272727; --band-crit:rgba(240,135,127,.14); --band-warn:rgba(224,163,58,.18); --line:#efefef;
+  --nav-bg:#0b0b0b; --nav-hover:#181818; --nav-active:#222222; --nav-line:#202020;
+  --img-outline:rgba(255,255,255,.1);
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111111; --bg-elev:#1b1b1b; --bg-2:#222222; --bg-3:#303030; --bg-hover:#232323; --bg-inverse:#ededed; --bg-inverse-hover:#d6d6d6;
+  --header-bg:#1b1b1b;
+  --border:#2c2c2c; --border-ctl:#454545; --border-strong:#e6e6e6; --edge:0 0 0 1px rgba(255,255,255,.06);
+  --text:#efefef; --text-2:#b0b0ae; --text-3:#8a8a8a; --on-inverse:#1c1c1c;
+  --brand:#c0342e; --brand-hover:#d4443d; --sel-bg:#3b1a19;
+  --ok:#7cc78b; --ok-bg:#16291b; --warn:#e6b65c; --warn-bg:#33270e; --amber:#e0a33a; --crit:#f0877f; --crit-bg:#3a1817;
+  --info:#9fc2e0; --info-bg:#1a2633; --idle:#666666;
+  --chart-bar:#555555; --chart-short:#e0a33a; --chart-grid:#272727; --band-crit:rgba(240,135,127,.14); --band-warn:rgba(224,163,58,.18); --line:#efefef;
+  --nav-bg:#0b0b0b; --nav-hover:#181818; --nav-active:#222222; --nav-line:#202020;
+  --img-outline:rgba(255,255,255,.1);
+  color-scheme:dark}
+
+
+/* logo swaps to the light-text version on dark surfaces */
+.logo-img.on-dark{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .logo-img.on-light{display:none} :root:not([data-theme="light"]) .logo-img.on-dark{display:block}}
+:root[data-theme="dark"] .logo-img.on-light{display:none} :root[data-theme="dark"] .logo-img.on-dark{display:block}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--text);font:400 14.5px/1.45 var(--font);caret-color:var(--brand)}
+::selection{background:var(--sel-bg);color:var(--text)}
+*{scrollbar-color:var(--bg-3) transparent;scrollbar-width:thin}
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+img{max-width:100%;display:block}
+h1,h2,h3{margin:0;font-family:var(--font-head);font-weight:600;text-wrap:balance}
+p{margin:0;text-wrap:pretty}
+fieldset{margin:0;padding:0;border:0;min-width:0}
+.num{font-variant-numeric:tabular-nums}
+.icon{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.icon.md{width:18px;height:18px}
+.faint{color:var(--text-3)}
+.id{font:600 12px var(--font-osd);letter-spacing:.02em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- controls ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:34px;padding:0 14px;border-radius:var(--r-sm);border:1px solid var(--border-ctl);
+  background:var(--bg-elev);color:var(--text);font-weight:600;font-size:14px;white-space:nowrap;
+  transition-property:background-color,border-color,color;transition-duration:150ms;transition-timing-function:ease-out}
+.btn:hover{border-color:var(--text-3);background:var(--bg-hover)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.btn.primary:hover{background:var(--brand-hover);border-color:var(--brand-hover)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--text-2)}
+.btn.ghost:hover{background:var(--bg-hover);color:var(--text)}
+.btn.link{height:auto;padding:2px 0;border:0;background:none;color:var(--text-2);font-size:13.5px}
+.btn.link:hover{color:var(--brand);background:none}
+.btn.icon-only{width:34px;padding:0}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn[aria-expanded] .icon{transition:transform 150ms ease-out}
+.btn[aria-expanded="true"] .icon{transform:rotate(180deg)}
+.input{width:100%;height:36px;padding:0 10px;border:1px solid var(--border-ctl);border-radius:var(--r-sm);background:var(--bg-elev);
+  transition-property:border-color,box-shadow;transition-duration:150ms}
+textarea.input{height:auto;padding:8px 10px;resize:vertical}
+select.input{width:auto;padding-right:6px}
+.input:hover{border-color:var(--text-3)}
+.input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--sel-bg)}
+.field{display:grid;gap:6px}
+.field > label,.field > legend{font-size:13.5px;font-weight:600;color:var(--text);padding:0}
+.check{display:inline-flex;align-items:center;gap:8px;min-height:30px;font-size:14px}
+.check input{width:15px;height:15px;accent-color:var(--brand)}
+.pills{display:inline-flex;padding:2px;gap:2px;border-radius:var(--r-sm);background:var(--bg-3)}
+.pill-btn{height:28px;padding:0 12px;border:0;border-radius:3px;background:transparent;color:var(--text-2);font-size:13.5px;font-weight:600;
+  transition-property:background-color,color;transition-duration:150ms}
+.pill-btn:hover{color:var(--text)}
+.pill-btn[aria-pressed="true"]{background:var(--bg-elev);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.14)}
+
+/* status pills */
+.pill{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:3px;font-size:12.5px;font-weight:600;white-space:nowrap;background:var(--bg-2);color:var(--text-2)}
+.pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.crit{background:var(--crit-bg);color:var(--crit)} .pill.info{background:var(--info-bg);color:var(--info)}
+.pill .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.dot-s{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--idle);flex:none}
+.dot-s.ok{background:var(--ok)} .dot-s.crit{background:var(--crit)} .dot-s.warn{background:var(--amber)}
+
+/* ---------- sign in ---------- */
+.login{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);background:var(--bg-elev)}
+.login-visual{position:relative;overflow:hidden;background:#1c1c1c;color:#fff}
+.login-visual img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(.35) brightness(.5)}
+.login-copy{position:absolute;left:56px;right:56px;bottom:56px;display:grid;gap:12px;max-width:520px}
+.login-copy h2{font-size:30px;line-height:1.15;color:#fff}
+.login-copy p{color:rgba(255,255,255,.8);font-size:15.5px;max-width:44ch}
+.login-panel{display:grid;place-items:center;padding:48px max(24px,env(safe-area-inset-right,0px)) 48px max(24px,env(safe-area-inset-left,0px))}
+.login-box{width:min(380px,100%);display:grid;gap:22px}
+.login-box .logo-img{height:46px;width:auto}
+.login-box h1{font-size:24px;margin-top:10px}
+.login-box h1 + p{color:var(--text-2);margin-top:-14px}
+.login-box form{display:grid;gap:16px}
+.pw{position:relative}
+.pw .input{padding-right:42px}
+.pw button{position:absolute;right:1px;top:1px;width:34px;height:34px;border:0;background:transparent;color:var(--text-3);display:grid;place-items:center;border-radius:var(--r-sm)}
+.pw button:hover{color:var(--text);background:var(--bg-hover)}
+.login .btn.primary{height:40px;margin-top:4px}
+.form-error{display:flex;gap:8px;padding:10px 12px;border-radius:var(--r-sm);box-shadow:inset 3px 0 0 var(--crit);background:var(--crit-bg);color:var(--crit);font-size:14px;font-weight:600}
+.login-help{font-size:13.5px;color:var(--text-2);display:grid;gap:4px;border-top:1px solid var(--border);padding-top:16px}
+.login-help code{font:600 13px var(--font);background:var(--bg-2);border-radius:3px;padding:1px 5px}
+
+/* ---------- app shell ---------- */
+.topbar{position:sticky;top:0;z-index:20;height:var(--head-h);display:flex;align-items:center;gap:14px;background:var(--header-bg);border-bottom:1px solid var(--border);
+  padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(var(--gutter),env(safe-area-inset-right,0px))}
+.brand{display:flex;align-items:center;gap:16px;min-width:0}
+.brand .logo-img{height:34px;width:auto}
+.brand-sep{width:1px;height:26px;background:var(--border)}
+.brand-product{font-size:14.5px;font-weight:600;color:var(--text-2);white-space:nowrap}
+.menu-btn{display:none}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.fresh{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--text-2);white-space:nowrap}
+.fresh i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.fresh.stale{color:var(--warn);font-weight:600} .fresh.stale i{background:var(--amber)}
+.bell{position:relative}
+.bell .badge{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--brand);color:#fff;font:700 10.5px/17px var(--font-head);text-align:center;box-shadow:0 0 0 2px var(--header-bg)}
+
+.frame{display:flex;min-height:calc(100vh - var(--head-h))}
+.nav{position:sticky;top:var(--head-h);height:calc(100vh - var(--head-h));width:var(--nav-w);flex:none;display:flex;flex-direction:column;background:var(--nav-bg);color:var(--nav-text)}
+.nav-head{display:none}
+.nav-scroll{flex:1;overflow-y:auto;padding:18px 12px;display:grid;gap:8px;align-content:start;scrollbar-color:#3d3d3d transparent}
+.nav-group{display:grid;gap:2px}
+.nav-group + .nav-group{border-top:1px solid var(--nav-line);padding-top:14px;margin-top:10px}
+.nav-label{font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--nav-dim);padding:0 10px 8px}
+.nav-link{position:relative;display:flex;align-items:center;gap:11px;width:100%;min-height:38px;padding:0 10px;border:0;border-radius:var(--r-sm);background:transparent;text-align:left;
+  color:var(--nav-text);font-size:14.5px;font-weight:500;transition-property:background-color,color;transition-duration:150ms}
+.nav-link:hover:not(:disabled){background:var(--nav-hover);color:#fff}
+.nav-link[aria-current="page"]{background:var(--nav-active);color:#fff;font-weight:600}
+.nav-link[aria-current="page"]::before{content:"";position:absolute;left:-12px;top:7px;bottom:7px;width:3px;border-radius:0 2px 2px 0;background:var(--brand)}
+.nav-link:disabled{cursor:not-allowed;color:var(--nav-dim)}
+.nav-link .nl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.area-no{width:24px;height:24px;flex:none;border-radius:3px;display:grid;place-items:center;font:600 12px var(--font-head);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.24)}
+.nav-link[aria-current="page"] .area-no{background:var(--brand);box-shadow:none}
+.nav-link:disabled .area-no{color:var(--nav-dim);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.nav-link .dot-s{box-shadow:0 0 0 3px var(--nav-bg)}
+.nav-link .count{min-width:22px;height:20px;padding:0 6px;border-radius:3px;background:var(--brand);color:#fff;font:700 11px/20px var(--font-head);text-align:center}
+.nav-link .tag{font-size:12.5px;color:var(--nav-dim);white-space:nowrap}
+.nav-foot{border-top:1px solid var(--nav-line);padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.me{display:flex;align-items:center;gap:10px}
+.avatar{width:32px;height:32px;border-radius:50%;background:#3a3a3a;display:grid;place-items:center;font:600 11.5px var(--font-head);color:#fff;flex:none}
+.me-name{font-size:14px;font-weight:600;line-height:1.2;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.me-role{font-size:12.5px;color:var(--nav-dim);line-height:1.2}
+.nav .btn.ghost{color:var(--nav-text)} .nav .btn.ghost:hover{background:var(--nav-hover);color:#fff}
+.theme{display:flex;padding:2px;gap:2px;border-radius:var(--r-sm);background:#111}
+.theme button{flex:1;height:26px;border:0;border-radius:3px;background:transparent;font-size:12.5px;font-weight:600;color:var(--nav-dim)}
+.theme button:hover{color:#fff}
+.theme button[aria-pressed="true"]{background:var(--nav-active);color:#fff}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.content{padding-block:18px 40px;padding-left:max(var(--gutter),env(safe-area-inset-left,0px));padding-right:max(var(--gutter),env(safe-area-inset-right,0px));
+  display:grid;gap:18px;max-width:1560px;width:100%}
+.crumbs{display:flex;align-items:center;gap:6px;min-width:0;font-size:13px;white-space:nowrap;color:var(--text-3)}
+.crumbs .prev{color:var(--text-3);border:0;background:none;padding:2px 0}
+.crumbs .prev:hover{color:var(--brand)}
+.crumbs .cur{color:var(--text-2);overflow:hidden;text-overflow:ellipsis}
+.view{display:grid;gap:18px;min-width:0}
+.view-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+.view-head h1{font-size:28px;line-height:1.15;letter-spacing:-.015em}
+.view-head p{color:var(--text-2);margin-top:5px;font-size:14.5px;max-width:72ch}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.search{position:relative;flex:1;min-width:220px}
+.search .icon{position:absolute;left:10px;top:10px;color:var(--text-3)}
+.search .input{padding-left:33px}
+
+.banner{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:11px 14px 11px 18px;border-radius:var(--r)}
+.banner.crit{background:var(--crit-bg);box-shadow:inset 4px 0 0 var(--crit)} .banner.crit > .icon{color:var(--crit)}
+.banner.warn{background:var(--warn-bg);box-shadow:inset 4px 0 0 var(--amber)} .banner.warn > .icon{color:var(--warn)}
+.banner-text{flex:1;min-width:220px} .banner b{font-weight:600}
+
+/* ---------- surfaces ---------- */
+.card{background:var(--bg-elev);border-radius:var(--r);box-shadow:var(--edge);min-width:0;overflow:hidden}
+.card.flat{background:transparent;box-shadow:none;border-radius:0;border-top:2px solid var(--text);overflow:visible}
+.card-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:14px 18px 12px}
+.card.flat .card-head{padding:10px 0 8px}
+.card-head h2{font-size:15.5px}
+.card-head .sub{font-size:13px;color:var(--text-3);margin-top:2px}
+.card-body{padding:0 18px 16px}
+
+/* ---------- area dashboard ---------- */
+.area-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+.area-no-lg{font-size:13px;font-weight:600;color:var(--text-3);margin-bottom:3px}
+.area-head h1{font-size:30px;line-height:1.1;letter-spacing:-.018em}
+.area-head p{color:var(--text-2);margin-top:6px;max-width:64ch}
+.area-status{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;font-size:13.5px;color:var(--text-2)}
+.area-status b{color:var(--text);font-weight:600}
+.status{display:inline-flex;align-items:center;gap:9px;height:34px;padding:0 14px;border-radius:var(--r-sm);font-weight:600;font-size:14.5px;background:var(--bg-3);color:var(--text)}
+.status i{width:9px;height:9px;border-radius:50%;background:currentColor}
+.status.ok{background:var(--ok-bg);color:var(--ok)} .status.crit{background:var(--brand);color:#fff} .status.warn{background:var(--warn-bg);color:var(--warn)}
+
+.area-grid{display:grid;gap:18px;grid-template-columns:minmax(0,1fr) minmax(300px,350px)}
+#view-area[data-area="1"] .area-grid{grid-template-areas:"cam side" "kpi side" "trend trend" "table table";grid-template-rows:auto 1fr}
+#view-area[data-area="2"] .area-grid{grid-template-columns:minmax(0,1fr) minmax(320px,380px);grid-template-areas:"cam kpi" "trend trend" "table table" "side side"}
+#view-area[data-area="2"] .rail{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.cam-col{grid-area:cam;display:grid;gap:10px;align-content:start;min-width:0}
+#stats{grid-area:kpi;min-width:0}
+.rail{grid-area:side;display:grid;gap:22px;align-content:start;min-width:0}
+.trend{grid-area:trend} .records{grid-area:table}
+
+/* live monitor: always dark, reads as a video wall tile rather than a card */
+.monitor{background:#0f0f0f;border-radius:var(--r);overflow:hidden;color:#e9e9e9;display:flex;flex-direction:column}
+.monitor-bar{display:flex;align-items:center;gap:12px;min-height:42px;padding:6px 14px;background:#191919;font-size:13.5px}
+.cam-code{font:600 12px var(--font-osd);letter-spacing:.04em;text-transform:uppercase;color:#fff;padding:3px 7px;border-radius:3px;background:#2c2c2c}
+.monitor-bar .where{color:rgba(255,255,255,.72);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conn{margin-left:auto;display:inline-flex;align-items:center;gap:7px;color:#7fd193;font-weight:600;white-space:nowrap}
+.conn i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.monitor.stale .conn{color:#f0b84f}
+.monitor-view{position:relative;aspect-ratio:16/9;max-height:min(50vh,540px);background:#000;overflow:hidden}
+.monitor-view img,.monitor-view video{width:100%;height:100%;object-fit:cover;display:block;transition:filter 200ms ease-out}
+.monitor.stale .monitor-view img,.monitor.stale .monitor-view video{filter:grayscale(1) brightness(.55)}
+/* sensor grain so the dummy feed reads as a camera signal, not a photo */
+.grain{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.14;mix-blend-mode:overlay}
+.hud{position:absolute;inset:0;pointer-events:none;color:#fff}
+.hud > div{position:absolute;display:flex;gap:6px;align-items:center}
+.hud .tl{top:12px;left:12px} .hud .tr{top:12px;right:12px}
+.osd{font:500 13px var(--font-osd);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 1px #000;white-space:pre}
+.tag-d{font:600 12px var(--font-osd);background:rgba(0,0,0,.62);padding:3px 7px;border-radius:3px}
+.rec{display:inline-flex;align-items:center;gap:6px;background:#b02c27;padding:3px 8px;border-radius:3px;letter-spacing:.08em;font:700 11px var(--font-head)}
+.rec::before{content:"";width:6px;height:6px;border-radius:50%;background:#fff}
+.monitor.stale .rec{background:#5a5a5a}
+.monitor-foot{display:flex;flex-wrap:wrap;gap:4px 20px;padding:8px 14px;background:#191919;font-size:13px;color:rgba(255,255,255,.6)}
+.monitor-foot b{color:rgba(255,255,255,.9);font-weight:600}
+
+/* Area 1: production counter band */
+.kpi-band{display:grid;grid-template-columns:1.3fr 1fr 1.1fr 1fr;background:var(--bg-elev);border-radius:var(--r);box-shadow:var(--edge)}
+.kpi{padding:15px 16px 16px;display:grid;gap:6px;align-content:start;min-width:0}
+.kpi + .kpi{border-left:1px solid var(--border)}
+.kpi-label{font-size:13.5px;color:var(--text-2)}
+.kpi-value{font:600 28px/1.05 var(--font-head);white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.02em;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.kpi-value small{font:400 14.5px var(--font);color:var(--text-2);letter-spacing:0;align-self:flex-end;padding-bottom:3px}
+.kpi.lead .kpi-value,.kpi-value.lead{font-size:38px}
+.kpi-foot{font-size:13.5px;color:var(--text-2);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* Area 2: staffing board */
+.staff{display:grid;background:var(--bg-elev);border-radius:var(--r);box-shadow:var(--edge);align-content:start}
+.staff > div{padding:16px 20px}
+.staff > div + div{border-top:1px solid var(--border)}
+.heads{display:flex;gap:6px;margin:12px 0 10px}
+.head{width:36px;height:42px;border-radius:var(--r-sm);display:grid;place-items:center;background:var(--bg-3);color:var(--text)}
+.head.ok{background:var(--ok-bg);color:var(--ok)}
+.head.missing{background:transparent;color:var(--crit);box-shadow:inset 0 0 0 1.5px var(--crit)}
+.head .icon{width:20px;height:20px}
+.staff-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.staff-row .kpi-value{font-size:26px}
+.steps{list-style:none;margin:12px 0 0;padding:0;display:grid}
+.step{position:relative;display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:12px;padding-bottom:14px}
+.step:last-child{padding-bottom:0}
+.step:not(:last-child)::before{content:"";position:absolute;left:5px;top:16px;bottom:0;width:2px;background:var(--border)}
+.step .mk{width:12px;height:12px;border-radius:50%;margin-top:4px;background:var(--bg-elev);box-shadow:inset 0 0 0 2px var(--idle)}
+.step.done .mk{background:var(--text-2);box-shadow:none}
+.step.crit .mk{background:var(--crit);box-shadow:none}
+.step.wait .mk{box-shadow:inset 0 0 0 2px var(--crit)}
+.step b{display:block;font-weight:600;line-height:1.3}
+.step small{display:block;color:var(--text-2);font-size:13px}
+.step time{font-size:13.5px;color:var(--text-2)}
+.step.wait b{color:var(--crit)}
+.staff-action{margin-top:14px}
+.staff-action .btn{width:100%}
+.staff-calm{display:flex;gap:10px;align-items:flex-start;margin-top:10px;color:var(--text-2)}
+.staff-calm .icon{color:var(--ok);width:20px;height:20px}
+
+/* charts */
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--text-2)}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px;border-radius:2px}
+.readout{font-size:13.5px;color:var(--text-2);min-height:20px;margin:8px 0 2px}
+.readout b{color:var(--text);font-weight:600}
+svg.chart{width:100%;height:auto;display:block;overflow:visible}
+svg.chart text{fill:var(--text-3);font:11.5px var(--font);font-variant-numeric:tabular-nums}
+
+/* rail lists */
+.rows{display:grid}
+.row-link{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 18px;border:0;border-top:1px solid var(--border);background:transparent;text-align:left;width:100%;
+  transition:background-color 150ms ease-out}
+.row-link:hover{background:var(--bg-hover)}
+.row-link .t{display:block;font-weight:600;line-height:1.25} .row-link .s{font-size:13px;color:var(--text-2)}
+.row-link .grow{flex:1;min-width:0}
+.row-link > .icon{color:var(--text-3);transform:rotate(-90deg)}
+.row-thumb{width:48px;height:34px;border-radius:3px;overflow:hidden;flex:none;background:#111}
+.row-thumb img{width:100%;height:100%;object-fit:cover}
+.row-ico{width:34px;height:34px;border-radius:3px;display:grid;place-items:center;flex:none;background:var(--bg-2);color:var(--text-2)}
+.row-ico.crit{background:var(--crit-bg);color:var(--crit)}
+.card.urgent{box-shadow:var(--edge),inset 0 3px 0 var(--crit)}
+.row-link.compact{min-height:36px;padding:5px 2px;gap:10px;font-size:14px;border-top:0;border-bottom:1px solid var(--border)}
+.row-link.compact:hover{background:transparent}
+.row-link.compact:hover .loc{color:var(--text)}
+.row-link.compact .loc{color:var(--text-2);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row-link.compact .st{font-size:13px;color:var(--text-3);white-space:nowrap}
+.row-link.compact .st.down{color:var(--crit);font-weight:600}
+.empty{display:grid;justify-items:center;gap:6px;text-align:center;padding:24px 12px;color:var(--text-2)}
+.empty .icon{width:24px;height:24px;color:var(--ok)}
+
+/* tables */
+.table-wrap{overflow-x:auto;border-top:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:600;font-size:13px;color:var(--text-2);padding:9px 18px;background:var(--bg-2);border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:9px 18px;border-bottom:1px solid var(--border);white-space:nowrap;vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:var(--bg-hover)}
+th.r,td.r{text-align:right}
+td.note-col{white-space:normal;min-width:220px;color:var(--text-2)}
+td.short{color:var(--warn);font-weight:600}
+
+/* ---------- alerts ---------- */
+.alert-list{display:grid;gap:8px}
+.alert{position:relative;background:var(--bg-elev);border-radius:var(--r);box-shadow:var(--edge);overflow:hidden}
+.alert::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--idle)}
+.alert.sev-crit::before{background:var(--crit)} .alert.sev-warn::before{background:var(--amber)} .alert.sev-ok::before{background:var(--ok)}
+.alert-main{display:grid;grid-template-columns:62px 92px minmax(0,1fr) auto;grid-template-areas:"time media body side";gap:16px;align-items:center;padding:14px 18px 14px 22px}
+.alert-time{grid-area:time;display:grid;gap:1px}
+.alert-time b{font:600 17px var(--font-head);font-variant-numeric:tabular-nums}
+.alert-time small{font-size:12.5px;color:var(--text-3)}
+.shot,.alert-ico{grid-area:media;position:relative;width:92px;height:60px;border-radius:var(--r-sm);overflow:hidden;background:#111}
+.shot img{width:100%;height:100%;object-fit:cover}
+.alert-ico{display:grid;place-items:center;background:var(--bg-2);color:var(--text-2)}
+.alert-ico.crit{background:var(--crit-bg);color:var(--crit)}
+.alert-ico .icon{width:22px;height:22px}
+.alert-body{grid-area:body;min-width:0}
+.alert-kicker{font-size:13px;font-weight:600;color:var(--text-2)}
+.alert-title{font:600 15.5px/1.3 var(--font-head);margin-top:2px}
+.alert-meta{font-size:13.5px;color:var(--text-2);margin-top:3px}
+.alert-side{grid-area:side;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.alert.sev-none .alert-title,.alert.sev-ok .alert-title{font-weight:500}
+.alert-detail{border-top:1px solid var(--border);background:var(--bg-2);padding:16px 18px 18px 22px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px}
+.alert-detail .big{position:relative;aspect-ratio:16/9;border-radius:var(--r-sm);overflow:hidden;background:#111}
+.alert-detail .big img{width:100%;height:100%;object-fit:cover}
+.detail-side{display:grid;gap:14px;align-content:start}
+dl.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0;font-size:14px}
+dl.kv dt{color:var(--text-2)} dl.kv dd{margin:0;font-variant-numeric:tabular-nums}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+
+/* ---------- logbook ---------- */
+.log-panel{background:var(--bg-elev);border-radius:var(--r);box-shadow:var(--edge);overflow:clip}
+.log-day{position:sticky;top:var(--head-h);z-index:2;display:flex;justify-content:space-between;gap:12px;padding:9px 18px;background:var(--bg-2);border-bottom:1px solid var(--border);font-weight:600;font-size:14px}
+.log-day span:last-child{font-weight:400;color:var(--text-3);font-size:13px}
+.log{display:grid;grid-template-columns:54px 104px minmax(0,1fr);gap:14px;padding:10px 18px;border-bottom:1px solid var(--border);align-items:baseline}
+.log:last-child{border-bottom:0}
+.log time{font-variant-numeric:tabular-nums;color:var(--text-2);font-weight:600}
+.cat{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--text-2)}
+.cat i{width:8px;height:8px;border-radius:50%;background:var(--idle);flex:none}
+.cat i.crit{background:var(--crit)} .cat i.warn{background:var(--amber)} .cat i.ok{background:var(--ok)} .cat i.info{background:var(--info)}
+.log small{display:block;color:var(--text-2);font-size:13px}
+
+/* ---------- reports ---------- */
+.report-filters{padding:12px 16px;background:var(--bg-elev);border-radius:var(--r);box-shadow:var(--edge);gap:10px 28px}
+.field.inline{display:flex;align-items:center;gap:10px}
+.field.inline > legend{float:left;margin-right:10px}
+.report-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+.figures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--border)}
+.figure{padding:14px 18px 16px;display:grid;gap:4px;align-content:start}
+.figure + .figure{border-left:1px solid var(--border)}
+.figure b{font:600 26px/1.1 var(--font-head);font-variant-numeric:tabular-nums;letter-spacing:-.015em}
+.figure span{font-size:13.5px;color:var(--text-2)}
+.figure small{font-size:12.5px;color:var(--text-3)}
+.kv-table td:first-child{color:var(--text-2)}
+
+/* ---------- cameras ---------- */
+.cam-summary{display:flex;gap:20px;font-size:14px;color:var(--text-2)}
+.cam-summary span{display:inline-flex;align-items:center;gap:8px}
+.cam-summary b{font:600 22px var(--font-head);color:var(--text)}
+.cams{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.cam{border:0;border-radius:var(--r);overflow:hidden;background:var(--bg-elev);box-shadow:var(--edge);padding:0;text-align:left;display:grid;align-content:start;
+  transition:box-shadow 150ms ease-out}
+button.cam:hover{box-shadow:0 0 0 1px var(--text-3),0 2px 6px rgba(0,0,0,.08)}
+.cam-img{position:relative;aspect-ratio:16/9;background:#111;overflow:hidden}
+.cam-img img{width:100%;height:100%;object-fit:cover}
+.cam-img .osd{position:absolute;top:8px;left:8px;font-size:12px;text-transform:uppercase;background:rgba(0,0,0,.62);padding:2px 6px;border-radius:3px;text-shadow:none}
+.cam.down{box-shadow:var(--edge),inset 0 -3px 0 var(--crit)}
+.cam.down .cam-img img{filter:grayscale(1) brightness(.3)}
+.nosig{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:6px;color:#eee;font-size:13.5px;font-weight:600}
+.cam-body{padding:10px 14px 12px;display:grid;gap:3px}
+.cam-loc{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cam-row{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px;color:var(--text-2)}
+.cam-state{display:inline-flex;align-items:center;gap:7px}
+.cam.down .cam-state{color:var(--crit);font-weight:600}
+.cam-link{display:inline-flex;align-items:center;gap:2px;color:var(--text-3)}
+.cam-link .icon{transform:rotate(-90deg);width:14px;height:14px}
+button.cam:hover .cam-link{color:var(--brand)}
+
+/* review notes */
+.note{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.45;color:var(--text-2);background:var(--info-bg);border-radius:var(--r-sm);padding:8px 11px}
+.note .icon{color:var(--info);margin-top:1px}
+body:not(.notes-on) .note{display:none}
+.card > .note{margin:0 18px 16px}
+.foot{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;font-size:13px;color:var(--text-3);border-top:1px solid var(--border);padding-top:14px;margin-top:8px}
+
+/* ---------- responsive ---------- */
+@media (max-width:1280px){
+  .cams{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:1100px){
+  #view-area[data-area] .area-grid{grid-template-columns:minmax(0,1fr)}
+  #view-area[data-area="1"] .area-grid{grid-template-areas:"cam" "kpi" "side" "trend" "table"}
+  #view-area[data-area="2"] .area-grid{grid-template-areas:"cam" "kpi" "side" "trend" "table"}
+  .rail{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  .staff{grid-template-columns:1fr 1fr}
+  .staff > .staff-esc{grid-column:2;grid-row:1 / span 2;border-top:0;border-left:1px solid var(--border)}
+  .report-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:980px){
+  .login{grid-template-columns:minmax(0,1fr)}
+  .login-visual{display:none}
+}
+@media (max-width:860px){
+  :root{--gutter:16px; --head-h:56px}
+  .topbar{padding-left:max(8px,env(safe-area-inset-left,0px));gap:8px}
+  .brand .logo-img{height:30px}
+  .brand-sep,.brand-product{display:none}
+  .nav{position:fixed;inset:0 auto 0 0;top:0;height:100%;z-index:30;width:min(300px,86vw);transform:translateX(-100%);transition:transform 200ms ease-out;box-shadow:var(--menu-shadow)}
+  .shell.nav-open .nav{transform:none}
+  .nav-head{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:10px 12px 10px 20px;border-bottom:1px solid var(--nav-line)}
+  .nav-head img{height:28px;width:auto}
+  .scrim{position:fixed;inset:0;z-index:25;background:rgba(0,0,0,.4)}
+  .menu-btn{display:inline-flex}
+  .fresh-label{display:none}
+  .area-head h1,.view-head h1{font-size:24px}
+  .kpi-band{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi:nth-child(3){border-left:0}
+  .kpi:nth-child(n+3){border-top:1px solid var(--border)}
+  .alert-main{grid-template-columns:76px minmax(0,1fr);grid-template-areas:"media body" "time side";gap:10px 14px}
+  .shot,.alert-ico{width:76px;height:52px}
+  .alert-side{flex-direction:row;align-items:center;justify-content:flex-end}
+  .alert-detail{grid-template-columns:minmax(0,1fr)}
+  .log{grid-template-columns:48px minmax(0,1fr);grid-template-areas:"time cat" "time text";gap:2px 12px}
+  .log time{grid-area:time} .log .cat{grid-area:cat} .log-text{grid-area:text}
+  .figures{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .figure:nth-child(3){grid-column:span 2;border-left:0;border-top:1px solid var(--border)}
+  .cams{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:640px){
+  .rail{grid-template-columns:minmax(0,1fr)}
+  .staff{grid-template-columns:minmax(0,1fr)}
+  .staff > .staff-esc{grid-column:auto;grid-row:auto;border-left:0;border-top:1px solid var(--border)}
+  .kpi{padding:13px 14px} .kpi-value{font-size:24px} .kpi.lead .kpi-value,.kpi-value.lead{font-size:30px}
+  .monitor-bar .where{display:none}
+  .cams{grid-template-columns:minmax(0,1fr)}
+  .cam-summary b{font-size:18px}
+}
+@media (prefers-reduced-motion:reduce){*{transition-duration:0ms!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-video-off" viewBox="0 0 24 24"><path d="M10.7 6H14a2 2 0 0 1 2 2v2.5l5.2-3.5a.5.5 0 0 1 .8.4v9.2"/><path d="M16 16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2"/><path d="m2 2 20 20"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 21v-.5A6.5 6.5 0 0 1 11 14h2a6.5 6.5 0 0 1 6.5 6.5v.5"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M10 15V9"/><path d="M14 15V9"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.7 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.2 3.2"/><path d="M6.6 6.6C3.9 8.3 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m2 2 20 20"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><path d="M6 6.5h.01"/><path d="M6 17.5h.01"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M8 17v-5"/><path d="M13 17V8"/><path d="M18 17v-9"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+</svg>
+
+<!-- ============ S-01 Sign in ============ -->
+<main class="login" id="loginView">
+  <div class="login-visual" aria-hidden="true">
+    <img src="assets/img/cam05-hall.jpg" alt="">
+    <div class="login-copy"><h2>Production monitoring</h2><p>Glove counts, staffing levels and camera status for the monitored production areas.</p></div>
+  </div>
+  <div class="login-panel"><div class="login-box">
+    <div><img class="logo-img on-light" src="assets/img/MIDAS-Logo12.png" alt="MIDAS Safety" width="238" height="79"><img class="logo-img on-dark" src="assets/img/MIDAS-Logo12-light.png" alt="MIDAS Safety" width="238" height="79"></div>
+    <h1>Sign in to the dashboard</h1>
+    <p>Use your MIDAS Safety account.</p>
+    <form id="loginForm" novalidate>
+      <div class="form-error" id="loginError" role="alert" hidden><svg class="icon"><use href="#i-alert"/></svg><span id="loginErrorText">Email or password is incorrect. Check both and try again.</span></div>
+      <div class="field"><label for="username">Email</label><input class="input" id="username" name="email" type="email" autocomplete="email" placeholder="name@midas-safety.example" required></div>
+      <div class="field"><label for="password">Password</label>
+        <div class="pw"><input class="input" id="password" name="password" type="password" autocomplete="current-password" required>
+          <button type="button" id="pwToggle" aria-label="Show password"><svg class="icon"><use href="#i-eye"/></svg></button></div></div>
+      <button class="btn primary" type="submit">Sign in</button>
+    </form>
+    <div class="login-help"><span>Mockup access: any address ending <code>@midas-safety.example</code>, password <code>admin</code>.</span><span>The real company email domain is not confirmed yet.</span></div>
+    <div class="note"><svg class="icon"><use href="#i-info"/></svg><span>Senior team, 21 Oct: everyone signs in with a MIDAS Safety email and gets the same access. No supervisor or viewer roles.</span></div>
+  </div></div>
+</main>
+
+<!-- ============ App ============ -->
+<div class="shell" id="appView" hidden>
+  <header class="topbar">
+    <button class="btn ghost icon-only menu-btn" id="navOpen" aria-label="Open menu"><svg class="icon md"><use href="#i-menu"/></svg></button>
+    <div class="brand"><img class="logo-img on-light" src="assets/img/MIDAS-Logo12.png" alt="MIDAS Safety" width="238" height="79"><img class="logo-img on-dark" src="assets/img/MIDAS-Logo12-light.png" alt="MIDAS Safety" width="238" height="79"><span class="brand-sep"></span><span class="brand-product">Production monitoring</span></div>
+    <div class="top-right">
+      <span class="fresh" id="fresh"><i></i><span><span class="fresh-label" id="freshLabel">Live · updated </span><span class="num" id="freshTime"></span></span></span>
+      <button class="btn ghost icon-only bell" data-view="alerts" aria-label="Alerts"><svg class="icon md"><use href="#i-bell"/></svg><span class="badge num" id="bellCount" aria-live="polite"></span></button>
+    </div>
+  </header>
+  <div class="frame">
+  <aside class="nav" id="nav" aria-label="Main navigation">
+    <div class="nav-head">
+      <img src="assets/img/MIDAS-Logo12-light.png" alt="MIDAS Safety" width="238" height="79">
+      <button class="btn ghost icon-only menu-btn" id="navClose" aria-label="Close menu"><svg class="icon md"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="nav-scroll">
+      <div class="nav-group"><div class="nav-label" id="navAreasLabel">Production areas</div><div id="navAreas" role="group" aria-labelledby="navAreasLabel" style="display:grid;gap:2px"></div></div>
+      <div class="nav-group"><div class="nav-label">Monitoring</div>
+        <button class="nav-link" data-view="alerts"><svg class="icon md"><use href="#i-bell"/></svg><span class="nl">Alerts</span><span class="count num" id="navCount"></span></button>
+        <button class="nav-link" data-view="logbook"><svg class="icon md"><use href="#i-book"/></svg><span class="nl">Logbook</span></button>
+        <button class="nav-link" data-view="reports"><svg class="icon md"><use href="#i-chart"/></svg><span class="nl">Reports</span></button>
+        <button class="nav-link" data-view="cameras"><svg class="icon md"><use href="#i-grid"/></svg><span class="nl">Cameras</span><span class="tag num" id="navCams"></span></button>
+      </div>
+    </div>
+    <div class="nav-foot">
+      <div class="theme" id="themeSeg" role="group" aria-label="Theme"><button data-t="system" aria-pressed="true">System</button><button data-t="light" aria-pressed="false">Light</button><button data-t="dark" aria-pressed="false">Dark</button></div>
+      <div class="me"><span class="avatar" id="meAvatar">AD</span><div style="flex:1;min-width:0"><div class="me-name" id="meName">admin</div><div class="me-role">MIDAS Safety account</div></div>
+        <button class="btn ghost icon-only" id="signOut" aria-label="Sign out" title="Sign out"><svg class="icon md"><use href="#i-logout"/></svg></button></div>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+
+  <div class="main">
+    <div class="content">
+      <nav class="crumbs" aria-label="Breadcrumb"><button class="prev" data-view="area-1">Dashboard</button><span class="sep">/</span><span class="cur" id="crumbCur"></span></nav>
+      <div class="banner warn" id="staleBanner" hidden role="status"><svg class="icon md"><use href="#i-server"/></svg>
+        <div class="banner-text"><b>Connection to the MIDAS database lost.</b> Figures are from <span class="num" id="staleTime"></span> and may be out of date. Retrying every 15 s.</div></div>
+      <div class="banner crit" id="alertBanner" hidden role="alert"><svg class="icon md"><use href="#i-alert"/></svg><div class="banner-text" id="alertBannerText"></div><button class="btn" id="bannerView">View alert</button></div>
+
+      <!-- area dashboard: layout differs per area through data-area -->
+      <section class="view" id="view-area" data-area="1" hidden>
+        <div class="area-head">
+          <div><div class="area-no-lg" id="areaNo"></div><h1 id="areaName"></h1><p id="areaDesc"></p></div>
+          <div class="area-status" id="areaStatus" role="status"></div>
+        </div>
+        <div class="area-grid">
+          <div class="cam-col">
+            <div class="monitor" id="live">
+              <div class="monitor-bar"><span class="cam-code" id="liveCam"></span><span class="where" id="liveTitle"></span><span class="conn"><i></i><span id="liveConn"></span></span></div>
+              <div class="monitor-view"><img id="liveImg" src="assets/img/cam01-area1-line.jpg" alt="Live view, Area 1 · Glove unloading">
+                <video id="liveVideo" muted loop playsinline preload="auto" disablepictureinpicture hidden></video>
+                <canvas class="grain" id="liveGrain" width="320" height="180" aria-hidden="true"></canvas>
+                <div class="hud"><div class="tl"><span class="rec">LIVE</span></div><div class="tr"><span class="osd num" id="liveClock"></span></div></div></div>
+              <div class="monitor-foot" id="liveMeta"></div>
+            </div>
+            <div class="note"><svg class="icon"><use href="#i-info"/></svg><span>Livestream per area (senior team, 21 Oct). Stream source and protocol are not decided. The dashboard shows the feed and does no detection. Area 1 loops a stock clip, Area 2 a Pexels still with simulated sensor grain.</span></div>
+          </div>
+          <div id="stats"></div>
+          <aside class="rail" aria-label="Alerts and cameras">
+            <article class="card" id="wAlertsCard">
+              <div class="card-head"><div><h2>Needs response</h2><div class="sub" id="wAlertsSub"></div></div><button class="btn link" data-view="alerts">All alerts</button></div>
+              <div class="rows" id="wAlerts"></div>
+            </article>
+            <article class="card flat">
+              <div class="card-head"><div><h2>Cameras</h2><div class="sub" id="wCamsSub"></div></div><button class="btn link" data-view="cameras">Camera wall</button></div>
+              <div class="rows" id="wCams"></div>
+            </article>
+          </aside>
+          <article class="card trend">
+            <div class="card-head"><div><h2 id="chartTitle"></h2><div class="sub" id="chartSub"></div></div>
+              <div class="pills" id="rangeSeg" role="group" aria-label="Chart range"><button class="pill-btn" data-range="today" aria-pressed="true">Today</button><button class="pill-btn" data-range="48h" aria-pressed="false">Last 48 h</button></div></div>
+            <div class="card-body"><div class="legend" id="chartLegend"></div><div class="readout" id="readout" aria-live="polite"></div><div id="chart"></div></div>
+            <div class="note" id="chartNote"></div>
+          </article>
+          <article class="card records">
+            <div class="card-head"><div><h2 id="tableTitle"></h2><div class="sub" id="tableSub"></div></div></div>
+            <div class="table-wrap" id="tableWrap"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- alerts list -->
+      <section class="view" id="view-alerts" hidden>
+        <div class="view-head"><div><h1>Alerts</h1><p>Staffing, line and camera alerts from today. Open one to see the screenshot and respond.</p></div>
+          <div class="pills" id="alertFilter" role="group" aria-label="Filter alerts"><button class="pill-btn" data-f="open" aria-pressed="true">Needs response</button><button class="pill-btn" data-f="all" aria-pressed="false">All today</button></div></div>
+        <div class="toolbar"><div class="search"><svg class="icon"><use href="#i-search"/></svg><input class="input" id="alertSearch" type="search" placeholder="Search alerts by area, camera, type or time" aria-label="Search alerts"></div></div>
+        <div class="alert-list" id="alertList"></div>
+        <div class="note"><svg class="icon"><use href="#i-info"/></svg><span>Where the violation screenshot comes from is still open: MIDAS backend, another team, or captured from the stream. "Mark dealt with" fills acknowledged_by, acknowledged_at and notes in staffing_violations.</span></div>
+      </section>
+
+      <!-- logbook -->
+      <section class="view" id="view-logbook" hidden>
+        <div class="view-head"><div><h1>Logbook</h1><p>Every event across the monitored areas, newest first.</p></div></div>
+        <div class="toolbar"><div class="search"><svg class="icon"><use href="#i-search"/></svg><input class="input" id="logSearch" type="search" placeholder="Search events" aria-label="Search events"></div>
+          <select class="input" id="logCat" aria-label="Category"><option value="all">All categories</option><option>Staffing</option><option>Line</option><option>Camera</option></select>
+          <select class="input" id="logDay" aria-label="Day"></select></div>
+        <div class="log-panel" id="logList"></div>
+        <div class="note"><svg class="icon"><use href="#i-info"/></svg><span>What the senior team means by "logbook" is still open. Drafted here as the event history for every area.</span></div>
+      </section>
+
+      <!-- reports -->
+      <section class="view" id="view-reports" hidden>
+        <div class="view-head"><div><h1>Reports</h1><p>Totals for a period, with exports that open in Excel.</p></div>
+          <div class="actions"><button class="btn primary" id="expCycles"><svg class="icon"><use href="#i-download"/></svg>Glove cycles (.csv)</button><button class="btn" id="expViol"><svg class="icon"><use href="#i-download"/></svg>Staffing violations (.csv)</button></div></div>
+        <div class="toolbar report-filters">
+          <div class="field inline"><label for="repPeriod">Period</label><select class="input" id="repPeriod"><option value="today">Today, 21 Oct (to 11:00)</option><option value="yesterday">Yesterday, 20 Oct</option><option value="48h">Last 48 hours</option></select></div>
+          <fieldset class="field inline"><legend>Areas</legend><label class="check"><input type="checkbox" id="repA1" checked>Area 1</label><label class="check"><input type="checkbox" id="repA2" checked>Area 2</label></fieldset>
+        </div>
+        <div class="report-grid" id="repBody"></div>
+        <div class="note"><svg class="icon"><use href="#i-info"/></svg><span>Export by month or date range came from Bisma's meeting. Month selection appears once there is more than one month of data. Columns match schema.sql.</span></div>
+      </section>
+
+      <!-- cameras -->
+      <section class="view" id="view-cameras" hidden>
+        <div class="view-head"><div><h1>Cameras</h1><p id="camSub"></p></div><div class="cam-summary" id="camSummary"></div></div>
+        <div class="cams" id="cams"></div>
+        <div class="note"><svg class="icon"><use href="#i-info"/></svg><span>Camera health comes from the separate CCTV health monitoring project and is display only. It is not in DATA_SPEC yet. The count of 8 cameras is unconfirmed.</span></div>
+      </section>
+
+      <footer class="foot">
+        <span>Mockup. Dummy data from DATA_SPEC v1.0, 19 Oct 11:00 to 21 Oct 11:00 PKT. Photos: Pexels. Area 1 feed: Gigaset, Wikimedia Commons, CC BY 4.0.</span>
+        <span style="display:flex;gap:16px;flex-wrap:wrap"><label class="check"><input type="checkbox" id="notesToggle">Review notes</label><label class="check"><input type="checkbox" id="staleToggle">Simulate connection loss</label></span>
+      </footer>
+    </div>
+  </div>
+  </div>
+</div>
+
+<script src="data/dashboard_data.js"></script>
+<script>
+"use strict";
+const D = window.MIDAS_DATA;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const TZ = "Asia/Karachi", HOUR = 3600e3, MIN = 60e3;
+const fT = new Intl.DateTimeFormat("en-GB",{timeZone:TZ,hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+const fTs = new Intl.DateTimeFormat("en-GB",{timeZone:TZ,hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
+const fD = new Intl.DateTimeFormat("en-GB",{timeZone:TZ,day:"numeric",month:"short"});
+const fDL = new Intl.DateTimeFormat("en-GB",{timeZone:TZ,weekday:"long",day:"numeric",month:"long"});
+const t = ms => fT.format(ms), ts = ms => fTs.format(ms), d = ms => fD.format(ms), n0 = v => v.toLocaleString("en-GB");
+const esc = s => String(s ?? "").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const mins = ms => Math.round(ms / MIN);
+const icon = (id, cls="icon") => `<svg class="${cls}"><use href="#i-${id}"/></svg>`;
+const NOW = D.now, TODAY = NOW - 11 * HOUR, YDAY = TODAY - 24 * HOUR;   // data ends 21 Oct 11:00 PKT
+const EXP = D.config.glove.gloves_expected_per_cycle, WEXP = D.config.presence.workers_expected;
+const store = { get(k){try{return sessionStorage.getItem(k)}catch{return null}}, set(k,v){try{sessionStorage.setItem(k,v)}catch{}}, del(k){try{sessionStorage.removeItem(k)}catch{}} };
+
+const cycles = D.cycles.map(([no,st,ct,c,conf]) => ({no,st,ct,c,conf,diff:EXP-c}));
+const viol = D.violations.map(v => ({...v}));
+const camEvents = D.cameraEvents.map(e => ({...e, ack:null}));
+const AREAS = [
+  {id:1,name:"Area 1 · Glove unloading",desc:"Gloves counted per production cycle against the configured target.",cam:"cam-01",img:"cam01-area1-line",video:"cam01-area1-line",ico:"box"},
+  {id:2,name:"Area 2 · Hand former station",desc:"Workers present at the station against the required headcount. Counts heads only, nobody is identified.",cam:"cam-02",img:"cam02-area2-station",ico:"users"},
+  {id:3,name:"Area 3 · Solvent tank check",disabled:true,ico:"gauge"},
+  {id:4,name:"Area 4 · Solvent sampling",disabled:true,ico:"gauge"},
+];
+const VIEW_NAMES = {alerts:"Alerts", logbook:"Logbook", reports:"Reports", cameras:"Cameras"};
+const state = { view:"area-1", range:"today", alertFilter:"open", openAlert:null, stale:false };
+const area = () => +state.view.split("-")[1];
+
+/* ---------- sign in ---------- */
+const DOMAIN = "@midas-safety.example";   // placeholder until the real company domain is confirmed
+const me = () => store.get("midas-session") || "";
+function showApp(on){ $("#loginView").hidden = on; $("#appView").hidden = !on;
+  if(on){ $("#meName").textContent = me(); $("#meAvatar").textContent = me().slice(0,2).toUpperCase(); go(location.hash.slice(1) || "area-1", false); } else $("#username").focus(); }
+$("#loginForm").addEventListener("submit", e => { e.preventDefault();
+  const email = $("#username").value.trim().toLowerCase(), okDomain = email.endsWith(DOMAIN) && email.length > DOMAIN.length;
+  if(okDomain && $("#password").value === "admin"){ $("#loginError").hidden = true; store.set("midas-session", email); showApp(true); }
+  else { $("#loginErrorText").textContent = okDomain ? "Email or password is incorrect. Check both and try again." : "Use your MIDAS Safety email address to sign in.";
+    $("#loginError").hidden = false; $("#password").value = ""; $("#password").focus(); } });
+$("#pwToggle").addEventListener("click", () => { const i = $("#password"), show = i.type === "password"; i.type = show ? "text" : "password";
+  $("#pwToggle").setAttribute("aria-label", show ? "Hide password" : "Show password"); $("#pwToggle").innerHTML = icon(show ? "eye-off" : "eye"); });
+$("#signOut").addEventListener("click", () => { store.del("midas-session"); $("#password").value = ""; history.replaceState(null,"",location.pathname); showApp(false); syncFeed(); });
+
+/* ---------- routing ---------- */
+function go(view, push=true){
+  const ok = /^area-[12]$/.test(view) || VIEW_NAMES[view]; state.view = ok ? view : "area-1";
+  if(push) history.replaceState(null, "", "#" + state.view);
+  $("#view-area").hidden = !state.view.startsWith("area-");
+  Object.keys(VIEW_NAMES).forEach(v => $("#view-"+v).hidden = state.view !== v);
+  $("#shell")?.classList.remove("nav-open"); $("#appView").classList.remove("nav-open"); $("#scrim").hidden = true;
+  renderAll(); window.scrollTo(0,0);
+}
+
+/* ---------- derived ---------- */
+function vState(v){
+  if(v.status === "dismissed") return {label:"Dismissed", cls:""};
+  if(v.status === "resolved") return v.alert_triggered ? {label:"Closed", cls:"ok"} : {label:"Recovered", cls:"ok"};
+  if(v.acknowledged_at) return {label:"Acknowledged", cls:"warn"};
+  if(v.status === "alerted") return {label:"Needs response", cls:"crit"};
+  return {label:"Open", cls:"warn"};
+}
+function alertsToday(){
+  const out = [];
+  viol.filter(v => v.alert_triggered && (v.alert_sent_at >= TODAY || !v.ended_at)).forEach(v => out.push({kind:"staffing", id:"v"+v.id, v, at:v.alert_sent_at,
+    title:`Area 2 short-staffed, ${v.min_workers_seen} of ${v.workers_expected} present`,
+    meta:`Short since ${t(v.started_at)} · ${v.ended_at ? mins(v.ended_at - v.started_at)+" min" : mins(NOW - v.started_at)+" min so far"}`,
+    needs: v.status === "alerted" && !v.acknowledged_at, st:vState(v)}));
+  D.lineStops.filter(s => s.started_at >= TODAY).forEach((s,i) => out.push({kind:"stop", id:"s"+i, s, at:s.started_at + 10*MIN,
+    title:`Area 1 line stopped, no gloves for ${s.minutes} min`, meta:`${t(s.started_at)} to ${t(s.ended_at)} · outside a scheduled break`, needs:false, st:{label:"Ended",cls:""}}));
+  camEvents.filter(e => e.started_at >= TODAY || !e.ended_at).forEach((e,i) => out.push({kind:"camera", id:"c"+i, e, at:e.started_at,
+    title: e.type === "offline" ? `${e.camera} offline` : `${e.camera} view obstructed`,
+    meta: e.ended_at ? `${t(e.started_at)} to ${t(e.ended_at)} · reported by CCTV health` : `Since ${t(e.started_at)} · reported by CCTV health`,
+    needs: !e.ended_at && !e.ack, st: e.ended_at ? {label:"Ended",cls:""} : e.ack ? {label:"Acknowledged",cls:"warn"} : {label:"Needs response",cls:"crit"}}));
+  return out.sort((a,b) => b.at - a.at);
+}
+// Operational state per area, read from the same data the KPIs use (line running = a cycle in the last 5 min).
+function areaLive(){
+  const running = NOW - cycles[cycles.length-1].ct < 5*MIN, open = viol.find(x => !x.ended_at);
+  return { 1: running ? {label:"Line running",cls:"ok"} : {label:"Line stopped",cls:"crit"},
+           2: open ? {label:"Short-staffed",cls:"crit"} : {label:"Fully staffed",cls:"ok"} };
+}
+const pill = (st, dot=true) => `<span class="pill ${st.cls}">${dot && st.cls ? '<span class="dot"></span>' : ""}${st.label}</span>`;
+
+/* ---------- chrome ---------- */
+function renderChrome(){
+  const live = areaLive();
+  $("#navAreas").innerHTML = AREAS.map(a => { const s = live[a.id];
+    return `<button class="nav-link" data-view="area-${a.id}" ${a.disabled?"disabled":""} aria-current="${state.view===`area-${a.id}`?"page":"false"}"><span class="area-no" aria-hidden="true">${a.id}</span><span class="nl">${esc(a.name.split(" · ")[1])}<span class="sr">, Area ${a.id}</span></span>${a.disabled?'<span class="tag">Later</span>':`<span class="dot-s ${s.cls}" title="${s.label}"></span><span class="sr">, ${s.label}</span>`}</button>`; }).join("");
+  $$(".nav-link[data-view]").forEach(b => { if(!b.dataset.view.startsWith("area-")) b.setAttribute("aria-current", b.dataset.view===state.view ? "page" : "false"); });
+  const n = alertsToday().filter(a => a.needs).length;
+  $("#navCount").textContent = n || ""; $("#navCount").hidden = !n; $("#bellCount").textContent = n || ""; $("#bellCount").hidden = !n;
+  $("#navCams").textContent = `${D.cameras.filter(c=>c.status==="online").length}/${D.cameras.length}`;
+  $("#crumbCur").textContent = state.view.startsWith("area-") ? AREAS[area()-1].name : VIEW_NAMES[state.view];
+  $("#freshTime").textContent = ts(state.stale ? NOW - 8*MIN : NOW - 5000);
+  $("#freshLabel").textContent = state.stale ? "Stale · last update " : "Live · updated ";
+  $("#fresh").classList.toggle("stale", state.stale);
+  $("#staleBanner").hidden = !state.stale; $("#staleTime").textContent = t(NOW - 8*MIN);
+  const open = alertsToday().find(x => x.needs && x.kind === "staffing");
+  $("#alertBanner").hidden = !open || state.view === "alerts";
+  if(open) $("#alertBannerText").innerHTML = `<b>Area 2 is short-staffed.</b> ${open.v.min_workers_seen} of ${open.v.workers_expected} workers present for <span class="num">${mins(NOW-open.v.started_at)}</span> min. Alert sent ${t(open.v.alert_sent_at)}, no response yet.`;
+}
+
+/* ---------- area dashboard ---------- */
+function renderArea(){
+  const a = AREAS[area()-1], cam = D.cameras.find(c => c.id === a.cam), frame = feedTime();
+  const [areaNo, areaTitle] = a.name.split(" · ");
+  $("#view-area").dataset.area = a.id;
+  $("#areaNo").textContent = areaNo; $("#areaName").textContent = areaTitle; $("#areaDesc").textContent = a.desc;
+  $("#liveImg").src = `assets/img/${a.img}.jpg`; $("#liveImg").alt = `Live view, ${a.name}`;
+  setFeedSource(a);
+  $("#liveCam").textContent = a.cam; $("#liveTitle").textContent = cam ? cam.location : a.name;
+  $("#liveClock").textContent = `${d(NOW)} 2026  ${ts(frame)}`;
+  $("#liveConn").textContent = state.stale ? "Feed paused" : "Connected";
+  $("#live").classList.toggle("stale", state.stale);
+  $("#liveMeta").innerHTML = `<span>Last frame <b class="num" id="liveFrame">${ts(frame)}</b></span><span>Camera health: <b>${cam && cam.status === "online" ? "online" : "offline"}</b></span>`;
+  const al = alertsToday(), needs = al.filter(x => x.needs);
+  $("#wAlertsCard").classList.toggle("urgent", needs.length > 0);
+  $("#wAlertsSub").textContent = needs.length ? `${needs.length} open · ${al.length} today` : `None open · ${al.length} today`;
+  $("#wAlerts").innerHTML = needs.length ? needs.map(x => `<button class="row-link" data-goalert="${x.id}">
+      ${x.kind==="staffing"?`<span class="row-thumb"><img src="assets/img/cam02-area2-station-thumb.jpg" alt=""></span>`:`<span class="row-ico crit">${icon(x.kind==="camera"?"video-off":"pause")}</span>`}
+      <span class="grow"><span class="t">${esc(x.title)}</span><span class="s num">${esc(x.meta)}</span></span>${icon("chevron")}</button>`).join("")
+    : `<div class="empty">${icon("check-circle")}<b>All handled</b><span>New alerts appear here.</span></div>`;
+  const up = D.cameras.filter(c => c.status === "online").length;
+  $("#wCamsSub").textContent = `${up} of ${D.cameras.length} online · from CCTV health`;
+  $("#wCams").innerHTML = D.cameras.map(c => { const down = c.status !== "online", ar = AREAS.find(x => x.cam === c.id && !x.disabled);
+    return `<button class="row-link compact" data-view="${ar ? "area-"+ar.id : "cameras"}"><span class="dot-s ${down?"crit":"ok"}"></span><span class="id">${c.id}</span><span class="loc">${esc(c.location)}</span><span class="st ${down?"down":""}">${down?`Offline ${t(c.lastSeen)}`:"Online"}</span></button>`; }).join("");
+  renderStats(); renderChart(); renderTable();
+}
+const kpi = (label, value, foot, cls="") => `<div class="kpi ${cls}"><div class="kpi-label">${label}</div><div class="kpi-value">${value}</div><div class="kpi-foot">${foot}</div></div>`;
+const statusChip = s => `<span class="status ${s.cls}"><i></i>${s.label}</span>`;
+function renderStats(){
+  const el = $("#stats"), cam = D.cameras.find(c => c.id === AREAS[area()-1].cam);
+  const camText = state.stale ? `<span>Feed paused</span>` : `<span><span class="id">${cam.id}</span> ${cam.status}</span>`;
+  if(area() === 1){
+    const today = cycles.filter(c => c.ct >= TODAY), last = cycles[cycles.length-1];
+    const shortN = today.filter(c => c.diff > 0).length, counted = today.reduce((s,c)=>s+c.c,0), expected = today.length*EXP;
+    const st = last.diff === 0 ? {label:"On target",cls:"ok"} : last.diff > 0 ? {label:`${last.diff} short`,cls:"warn"} : {label:`${-last.diff} over`,cls:"info"};
+    const stops = D.lineStops.filter(s => s.started_at >= TODAY), running = NOW - last.ct < 5*MIN;
+    el.className = "kpi-band";
+    el.innerHTML =
+      kpi("Last cycle", `${last.c}<small>of ${EXP} gloves</small>`, `${pill(st)}<span class="num">#${last.no} · ${ts(last.ct)}</span>`, "lead") +
+      kpi("Cycles today", n0(today.length), `<span class="num">${shortN} short (${(shortN/today.length*100).toFixed(1)}%)</span>`) +
+      kpi("Gloves today", n0(counted), `<span class="num">${(counted/expected*100).toFixed(2)}% of ${n0(expected)} expected</span>`) +
+      kpi("Line", `<span class="dot-s ${running?"ok":"crit"}"></span>${running ? "Running" : "Stopped"}`, `${stops.length} unplanned stop${stops.length===1?"":"s"} today${stops.length?`, ${stops.map(s=>s.minutes+" min").join(", ")}`:""}`);
+    $("#areaStatus").innerHTML = statusChip(areaLive()[1]) + `<span>Last cycle <b class="num">${ts(last.ct)}</b></span>` + camText;
+  } else {
+    const now = D.presenceRecent.values.at(-1), open = viol.find(x => !x.ended_at), today = viol.filter(x => x.started_at >= TODAY), short = now < WEXP;
+    const heads = Array.from({length:WEXP}, (_,i) => `<span class="head ${i < now ? (short ? "" : "ok") : "missing"}">${icon("user")}</span>`).join("");
+    let esc_ = `<div class="staff-calm">${icon("check-circle")}<span>No open shortfall. A violation opens after 30 s below ${WEXP}.</span></div>`;
+    if(open){ const v = open, sent = !!v.alert_sent_at, acked = !!v.acknowledged_at;
+      esc_ = `<ol class="steps">
+        <li class="step done"><span class="mk"></span><div><b>Shortfall detected</b><small>Opened after 30 s short</small></div><time class="num">${ts(v.started_at)}</time></li>
+        <li class="step ${sent?"crit":"wait"}"><span class="mk"></span><div><b>${sent?"Alert sent to supervisors":"Alert pending"}</b><small>${sent?`After ${v.alert_after_sec/60} min short`:"Sends after 15 min short"}</small></div><time class="num">${sent?t(v.alert_sent_at):""}</time></li>
+        <li class="step ${acked?"done":sent?"wait":""}"><span class="mk"></span><div><b>${acked?`Responded, ${esc(v.acknowledged_by)}`:sent?"Waiting for response":"Response"}</b><small>${acked?esc(v.notes||""):sent?"Nobody has marked it dealt with":"Not needed yet"}</small></div><time class="num">${acked?t(v.acknowledged_at):""}</time></li>
+      </ol>${sent && !acked ? `<div class="staff-action"><button class="btn primary" data-goalert="v${v.id}">Respond to alert</button></div>` : ""}`; }
+    el.className = "staff";
+    el.innerHTML = `<div class="staff-now"><div class="kpi-label">Present at the station</div>
+        <div class="kpi-value lead">${now}<small>of ${WEXP} required</small></div>
+        <div class="heads" aria-hidden="true">${heads}</div>${short ? pill({label:`${WEXP-now} short`,cls:"crit"}) : pill({label:"Fully staffed",cls:"ok"})}</div>
+      <div class="staff-row"><div><div class="kpi-label">Short for</div><div class="kpi-value">${open ? `${mins(NOW-open.started_at)}<small>min</small>` : "0<small>min</small>"}</div><div class="kpi-foot">${open ? `<span class="num">Since ${ts(open.started_at)}</span>` : "No open shortfall"}</div></div>
+        <div><div class="kpi-label">Violations today</div><div class="kpi-value">${today.length}</div><div class="kpi-foot num">${today.filter(x=>x.alert_triggered).length} reached an alert</div></div></div>
+      <div class="staff-esc"><div class="kpi-label">Escalation${open ? ` · <b style="color:var(--text)">${vState(open).label}</b>` : ""}</div>${esc_}</div>`;
+    $("#areaStatus").innerHTML = statusChip(short ? {label:`Short-staffed, ${now} of ${WEXP}`,cls:"crit"} : {label:`Fully staffed, ${now} of ${WEXP}`,cls:"ok"})
+      + (open ? `<span>Short since <b class="num">${t(open.started_at)}</b></span>` : "") + camText;
+  }
+}
+
+/* ---------- charts ---------- */
+function niceMax(v){ const p = Math.pow(10, Math.floor(Math.log10(v))); for(const m of [1,1.2,1.5,2,2.5,3,4,5,6,8,10]) if(m*p >= v) return m*p; return 10*p; }
+function chartW(){ return Math.max(300, Math.round($("#chart").clientWidth || 760)); }
+let resizeTimer; addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if(!$("#view-area").hidden) renderChart(); }, 150); });
+function renderChart(){ area() === 1 ? chartArea1() : chartArea2(); }
+function chartArea1(){
+  const from = state.range === "today" ? TODAY : D.start, hours = Math.round((NOW - from)/HOUR);
+  const b = Array.from({length:hours},(_,i)=>({s:from+i*HOUR,c:0,e:0,n:0,short:0}));
+  cycles.forEach(c => { const i = Math.floor((c.ct-from)/HOUR); if(i>=0 && i<hours){ b[i].c+=c.c; b[i].e+=EXP; b[i].n++; if(c.diff>0) b[i].short+=c.diff; }});
+  const W=chartW(),H=240,L=46,R=6,T=8,B=28,iw=W-L-R,ih=H-T-B, max=niceMax(Math.max(...b.map(x=>x.e),1));
+  const y = v => T+ih-(v/max)*ih, bw = iw/hours, gap = Math.min(6, bw*0.28);
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gloves counted per hour against expected">`;
+  for(let k=0;k<=4;k++){ const v=max*k/4; s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--chart-grid)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${n0(Math.round(v))}</text>`; }
+  const every = (hours > 24 ? 6 : 2) * (W < 520 ? 2 : 1);
+  b.forEach((x,i) => { const bx = L+i*bw+gap/2, w = bw-gap, flagged = x.e && x.short/x.e > 0.004;
+    s += `<g class="hb" data-i="${i}"><rect x="${L+i*bw}" y="${T}" width="${bw}" height="${ih}" fill="transparent"/>`;
+    if(x.n) s += `<rect x="${bx}" y="${y(x.c)}" width="${w}" height="${T+ih-y(x.c)}" rx="2" fill="${flagged?"var(--chart-short)":"var(--chart-bar)"}"/><line x1="${bx-1}" x2="${bx+w+1}" y1="${y(x.e)}" y2="${y(x.e)}" stroke="var(--text)" stroke-width="2"/>`;
+    s += `</g>`;
+    if(i % every === 0) s += `<text x="${L+i*bw+bw/2}" y="${H-8}" text-anchor="middle">${t(x.s)}</text>`;
+    if(hours > 24 && t(x.s) === "00:00") s += `<line x1="${L+i*bw}" x2="${L+i*bw}" y1="${T}" y2="${T+ih}" stroke="var(--text-3)" stroke-dasharray="3 3"/><text x="${L+i*bw+4}" y="${T+12}">${d(x.s)}</text>`; });
+  $("#chart").innerHTML = s + `</svg>`;
+  const show = i => { const x=b[i]; $("#readout").innerHTML = x.n ? `<b>${t(x.s)} to ${t(x.s+HOUR)}</b> · ${n0(x.c)} counted of ${n0(x.e)} expected · ${x.n} cycles · ${x.short} short` : `<b>${t(x.s)} to ${t(x.s+HOUR)}</b> · no cycles, line paused`; };
+  $$("#chart .hb").forEach(g => g.addEventListener("mouseenter", () => show(+g.dataset.i))); show(hours-1);
+  $("#chartTitle").textContent = "Gloves per hour"; $("#chartSub").textContent = "Counted against expected, by completed cycle";
+  $("#chartLegend").innerHTML = `<span><i style="background:var(--chart-bar)"></i>Counted</span><span><i style="background:var(--chart-short)"></i>Hour with short cycles above 0.4%</span><span><i style="background:var(--text);height:2px;vertical-align:3px"></i>Expected (cycles × ${EXP})</span>`;
+  $("#chartNote").innerHTML = `${icon("info")}<span>${EXP} gloves per cycle and tolerance ${D.config.glove.tolerance} are seed values in glove_zone_config, not confirmed plant figures. Gaps are breaks at 03:00, 11:00 and 19:00 and unplanned line stops.</span>`;
+}
+function chartArea2(){
+  const from = state.range === "today" ? TODAY : D.start, pts = D.presence5m.filter(p => p[0] >= from);
+  const W=chartW(),H=240,L=30,R=6,T=8,B=28,iw=W-L-R,ih=H-T-B, x = ms => L+(ms-from)/(NOW-from)*iw, y = v => T+ih-(v/5)*ih;
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Headcount over time against required">`;
+  viol.filter(v => (v.ended_at||NOW) > from).forEach(v => { const x1 = x(Math.max(v.started_at,from)), x2 = x(v.ended_at||NOW);
+    s += `<rect x="${x1}" y="${T}" width="${Math.max(2,x2-x1)}" height="${ih}" fill="${v.alert_triggered?"var(--band-crit)":"var(--band-warn)"}"/>`; });
+  for(let k=0;k<=5;k++) s += `<line x1="${L}" x2="${W-R}" y1="${y(k)}" y2="${y(k)}" stroke="var(--chart-grid)"/><text x="${L-8}" y="${y(k)+4}" text-anchor="end">${k}</text>`;
+  s += `<line x1="${L}" x2="${W-R}" y1="${y(WEXP)}" y2="${y(WEXP)}" stroke="var(--text-2)" stroke-dasharray="5 4"/>`;
+  const line = pts.map(p => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(" ");
+  s += `<polyline points="${line}" fill="none" stroke="var(--line)" stroke-width="2" stroke-linejoin="round"/>`;
+  const step = ((NOW-from) > 30*HOUR ? 6*HOUR : 2*HOUR) * (W < 520 ? 2 : 1);
+  for(let m = Math.ceil(from/step)*step; m <= NOW; m += step) s += `<text x="${x(m)}" y="${H-8}" text-anchor="middle">${t(m)}</text>`;
+  const lp = pts.at(-1); s += `<circle cx="${x(lp[0])}" cy="${y(lp[1])}" r="4" fill="var(--line)" stroke="var(--bg-elev)" stroke-width="2"/>`;
+  s += `<line id="cursor" x1="0" x2="0" y1="${T}" y2="${T+ih}" stroke="var(--text-3)" visibility="hidden"/><rect id="hit" x="${L}" y="${T}" width="${iw}" height="${ih}" fill="transparent"/></svg>`;
+  $("#chart").innerHTML = s;
+  const svg = $("#chart svg"), cur = $("#cursor");
+  const show = p => { const v = viol.find(q => p[0] >= q.started_at - 5*MIN && p[0] <= (q.ended_at||NOW));
+    $("#readout").innerHTML = `<b>${d(p[0])} ${t(p[0])} to ${t(p[0]+5*MIN)}</b> · average ${p[1].toFixed(1)} present, lowest ${p[2]}${v?` · <span style="color:var(--crit)">violation ${vState(v).label.toLowerCase()}</span>`:""}`; };
+  $("#hit").addEventListener("mousemove", e => { const r = svg.getBoundingClientRect(), ms = from + ((e.clientX-r.left)/r.width*W - L)/iw*(NOW-from);
+    let best = pts[0]; for(const p of pts) if(Math.abs(p[0]-ms) < Math.abs(best[0]-ms)) best = p;
+    cur.setAttribute("x1",x(best[0])); cur.setAttribute("x2",x(best[0])); cur.setAttribute("visibility","visible"); show(best); });
+  $("#hit").addEventListener("mouseleave", () => cur.setAttribute("visibility","hidden")); show(lp);
+  $("#chartTitle").textContent = "Headcount"; $("#chartSub").textContent = "5-minute averages, as the senior team asked for stored history";
+  $("#chartLegend").innerHTML = `<span><i style="background:var(--line)"></i>Average present</span><span><i style="background:transparent;border-top:2px dashed var(--text-2);height:0;vertical-align:3px"></i>Required (${WEXP})</span><span><i style="background:var(--band-crit)"></i>Violation that reached an alert</span><span><i style="background:var(--band-warn)"></i>Shorter violation</span>`;
+  $("#chartNote").innerHTML = `${icon("info")}<span>${WEXP} workers, the 30 s debounce and the 15 min alert delay are seed values in presence_zone_config, not confirmed. The spec keeps raw 5 s samples for 30 days. The senior team asked for 5 to 10 minute averages.</span>`;
+}
+
+/* ---------- tables ---------- */
+function renderTable(){
+  if(area() === 1){
+    $("#tableTitle").textContent = "Recent cycles"; $("#tableSub").textContent = "glove_cycles, newest first";
+    $("#tableWrap").innerHTML = `<table><thead><tr><th>Cycle</th><th>Completed</th><th class="r">Duration</th><th class="r">Counted</th><th class="r">Expected</th><th class="r">Difference</th><th class="r">Confidence</th><th>Status</th></tr></thead><tbody>${
+      cycles.slice(-12).reverse().map(c => { const st = c.diff===0?{label:"OK",cls:"ok"}:c.diff>0?{label:"Short",cls:"warn"}:{label:"Over",cls:"info"};
+        return `<tr><td>#${c.no}</td><td>${ts(c.ct)}</td><td class="r">${Math.round((c.ct-c.st)/1000)} s</td><td class="r">${c.c}</td><td class="r">${EXP}</td><td class="r ${c.diff>0?"short":""}">${c.diff>0?"−"+c.diff:c.diff<0?"+"+(-c.diff):"0"}</td><td class="r">${(c.conf*100).toFixed(1)}%</td><td>${pill(st)}</td></tr>`; }).join("")}</tbody></table>`;
+  } else {
+    $("#tableTitle").textContent = "Staffing violations"; $("#tableSub").textContent = "staffing_violations, newest first";
+    $("#tableWrap").innerHTML = `<table><thead><tr><th>Started</th><th class="r">Duration</th><th class="r">Lowest</th><th>Alert</th><th>Status</th><th>Responded</th><th>Note</th></tr></thead><tbody>${
+      viol.slice().reverse().slice(0,12).map(v => `<tr><td>${d(v.started_at)} ${t(v.started_at)}</td><td class="r">${mins((v.ended_at||NOW)-v.started_at)} min${v.ended_at?"":"+"}</td><td class="r">${v.min_workers_seen} of ${v.workers_expected}</td>
+        <td>${v.alert_sent_at?t(v.alert_sent_at):"<span class='faint'>Not reached</span>"}</td><td>${pill(vState(v))}</td><td>${v.acknowledged_by?`${esc(v.acknowledged_by)} · ${t(v.acknowledged_at)}`:"<span class='faint'>–</span>"}</td><td class="note-col">${esc(v.notes||"")}</td></tr>`).join("")}</tbody></table>`;
+  }
+}
+
+/* ---------- alerts view ---------- */
+const SHOT_POS = ["30% 60%","62% 45%","45% 70%","70% 55%","20% 40%"];
+function alertCard(a){
+  const open = state.openAlert === a.id, dis = state.stale ? "disabled" : "";
+  const media = a.kind === "staffing" ? `<div class="shot"><img src="assets/img/cam02-area2-station-thumb.jpg" alt="Violation screenshot, Area 2" style="object-position:${SHOT_POS[a.v.id%5]}"><span class="num">${t(a.v.alert_sent_at)}</span></div>`
+    : `<div class="alert-ico ${a.needs?"crit":""}">${icon(a.kind==="camera"?"video-off":"pause")}</div>`;
+  let detail = "";
+  if(open && a.kind === "staffing"){ const v = a.v;
+    detail = `<div class="alert-detail">
+      <div class="big"><img src="assets/img/cam02-area2-station.jpg" alt="Violation screenshot, Area 2, ${ts(v.alert_sent_at)}"><div class="hud"><div class="tl"><span class="tag-d">cam-02</span></div><div class="tr"><span class="tag-d num">${d(v.alert_sent_at)} ${ts(v.alert_sent_at)}</span></div></div></div>
+      <div class="detail-side"><dl class="kv"><dt>Short since</dt><dd>${d(v.started_at)} ${ts(v.started_at)}</dd><dt>Alert sent</dt><dd>${ts(v.alert_sent_at)} (after ${v.alert_after_sec/60} min)</dd>
+        <dt>Workers</dt><dd>${v.min_workers_seen} of ${v.workers_expected} at lowest</dd><dt>Status</dt><dd>${vState(v).label}</dd>
+        ${v.acknowledged_by?`<dt>Responded</dt><dd>${esc(v.acknowledged_by)}, ${t(v.acknowledged_at)}</dd>`:""}${v.notes?`<dt>Note</dt><dd>${esc(v.notes)}</dd>`:""}</dl>
+      ${a.needs?`<div class="field"><label for="note-${a.id}">Note for the log</label><textarea class="input" id="note-${a.id}" rows="2" placeholder="What was done, for example: relief operator sent"></textarea></div>
+        <div class="actions"><button class="btn primary" data-ack="${a.id}" ${dis}>${icon("check")}Mark dealt with</button><button class="btn" data-dismiss="${a.id}" ${dis}>Dismiss as false alarm</button></div>`:""}</div></div>`; }
+  if(open && a.kind === "camera") detail = `<div class="alert-detail" style="grid-template-columns:minmax(0,1fr)"><dl class="kv"><dt>Camera</dt><dd>${a.e.camera}</dd><dt>Since</dt><dd>${d(a.e.started_at)} ${ts(a.e.started_at)}</dd><dt>Source</dt><dd>CCTV health monitoring project</dd></dl>
+    ${a.needs?`<div class="actions"><button class="btn primary" data-ack="${a.id}" ${dis}>${icon("check")}Mark dealt with</button></div>`:""}</div>`;
+  if(open && a.kind === "stop") detail = `<div class="alert-detail" style="grid-template-columns:minmax(0,1fr)"><dl class="kv"><dt>Stopped</dt><dd>${ts(a.s.started_at)}</dd><dt>Restarted</dt><dd>${ts(a.s.ended_at)}</dd><dt>Duration</dt><dd>${a.s.minutes} min</dd></dl>
+    <div class="note"><svg class="icon"><use href="#i-info"/></svg><span>Derived from gaps between cycles longer than 10 min outside a scheduled break (UN.1.8). The rule is not in DATA_SPEC.</span></div></div>`;
+  return `<article class="alert sev-${a.st.cls||"none"}" id="alert-${a.id}"><div class="alert-main">
+    <div class="alert-time"><b class="num">${t(a.at)}</b><small>${d(a.at)}</small></div>${media}
+    <div class="alert-body"><div class="alert-kicker">${esc(alertWhere(a))}</div><div class="alert-title">${esc(a.title)}</div><div class="alert-meta num">${esc(a.meta)}</div></div>
+    <div class="alert-side">${pill(a.st)}<button class="btn ${a.needs&&!open?"primary":"ghost"}" data-open="${a.id}" aria-expanded="${open}">${open?"Hide details":a.needs?"Respond":"Details"}${icon("chevron")}</button></div>
+  </div>${detail}</article>`;
+}
+// Where an alert happened, for the line above its title.
+function alertWhere(a){
+  if(a.kind === "staffing") return "Area 2 · Hand former station · Staffing";
+  if(a.kind === "stop") return "Area 1 · Glove unloading · Production line";
+  const c = D.cameras.find(x => x.id === a.e.camera); return `${c ? c.location : a.e.camera} · Camera health`;
+}
+const ALERT_KIND = {staffing:"staffing shortage area 2", stop:"line stop gloves area 1", camera:"camera cctv health"};
+function renderAlerts(){
+  const q = ($("#alertSearch").value || "").trim().toLowerCase();
+  const all = alertsToday(), list = (state.alertFilter === "open" ? all.filter(a => a.needs) : all)
+    .filter(a => !q || `${ALERT_KIND[a.kind]||""} ${a.title} ${a.meta} ${t(a.at)}`.toLowerCase().includes(q));
+  if(q && !list.length){ $$("#alertFilter button").forEach(x => x.setAttribute("aria-pressed", x.dataset.f === state.alertFilter));
+    $("#alertList").innerHTML = `<div class="card empty">${icon("search")}<b>No alerts match</b><span>Try a shorter search or switch to "All today".</span></div>`; return; }
+  $$("#alertFilter button").forEach(x => x.setAttribute("aria-pressed", x.dataset.f === state.alertFilter));
+  $("#alertList").innerHTML = list.length ? list.map(alertCard).join("") :
+    `<div class="card empty">${icon("check-circle")}<b>No alerts need a response</b><span>Switch to "All today" to see the ones already handled.</span></div>`;
+}
+
+/* ---------- logbook ---------- */
+function logEvents(){
+  const ev = [];
+  viol.forEach(v => {
+    ev.push({at:v.started_at, d:v.alert_triggered?"crit":"warn", text:`Area 2 short-staffed, ${v.min_workers_seen} of ${v.workers_expected} present`, sub:"Violation opened after 30 s", cat:"Staffing"});
+    if(v.alert_sent_at) ev.push({at:v.alert_sent_at, d:"crit", text:"Staffing alert sent to supervisors", sub:`Area 2 short for ${v.alert_after_sec/60} min`, cat:"Staffing"});
+    if(v.acknowledged_at) ev.push({at:v.acknowledged_at, d:"info", text:`${v.status==="dismissed"?"Alert dismissed":"Alert dealt with"} by ${v.acknowledged_by}`, sub:v.notes||"", cat:"Staffing"});
+    if(v.ended_at) ev.push({at:v.ended_at, d:"ok", text:"Area 2 back to full staffing", sub:`Short for ${mins(v.ended_at-v.started_at)} min`, cat:"Staffing"}); });
+  D.lineStops.forEach(s => { ev.push({at:s.started_at, d:"warn", text:"Area 1 line stopped", sub:"No cycle completed, outside a scheduled break", cat:"Line"}); ev.push({at:s.ended_at, d:"ok", text:"Area 1 line restarted", sub:`Stopped for ${s.minutes} min`, cat:"Line"}); });
+  camEvents.forEach(e => { ev.push({at:e.started_at, d:"warn", text:`${e.camera} ${e.type==="offline"?"went offline":"view obstructed"}`, sub:"Reported by CCTV health", cat:"Camera"}); if(e.ended_at) ev.push({at:e.ended_at, d:"ok", text:`${e.camera} back online`, sub:"", cat:"Camera"}); });
+  return ev.filter(x => x.at <= NOW).sort((a,b) => b.at - a.at);
+}
+function renderLog(){
+  const q = $("#logSearch").value.trim().toLowerCase(), day = $("#logDay").value, cat = $("#logCat").value;
+  const ev = logEvents().filter(x => (!q || (x.text+" "+x.sub).toLowerCase().includes(q)) && (day==="all" || fDL.format(x.at)===day) && (cat==="all" || x.cat===cat));
+  if(!ev.length){ $("#logList").innerHTML = `<div class="empty">${icon("search")}<b>No events match</b><span>Try a shorter search, another category or "All days".</span></div>`; return; }
+  const g = {}; ev.forEach(x => (g[fDL.format(x.at)] ||= []).push(x));
+  $("#logList").innerHTML = Object.entries(g).map(([k,xs]) => `<div class="log-day"><span>${k}</span><span>${xs.length} event${xs.length===1?"":"s"}</span></div>${xs.map(x => `<div class="log"><time>${t(x.at)}</time><span class="cat"><i class="${x.d}"></i>${x.cat}</span><div class="log-text">${esc(x.text)}${x.sub?`<small>${esc(x.sub)}</small>`:""}</div></div>`).join("")}`).join("");
+}
+$("#alertSearch").addEventListener("input", () => renderAlerts());
+function initLog(){ $("#logDay").innerHTML = `<option value="all">All days</option>` + [...new Set(logEvents().map(x => fDL.format(x.at)))].map(x => `<option>${x}</option>`).join("");
+  $("#logSearch").addEventListener("input", renderLog); $("#logDay").addEventListener("change", renderLog); $("#logCat").addEventListener("change", renderLog); }
+
+/* ---------- reports ---------- */
+function period(){ const p = $("#repPeriod").value; return p==="today"?[TODAY,NOW]:p==="yesterday"?[YDAY,TODAY]:[D.start,NOW]; }
+function renderReport(){
+  const [a,b] = period(), groups = [], label = $("#repPeriod").selectedOptions[0].text;
+  if($("#repA1").checked){ const cs = cycles.filter(c => c.ct>=a && c.ct<b), cnt = cs.reduce((s,c)=>s+c.c,0), ex = cs.length*EXP, sh = cs.filter(c=>c.diff>0).length;
+    const out = ex?(cnt/ex*100).toFixed(2)+"%":"–", stops = D.lineStops.filter(s=>s.started_at>=a&&s.started_at<b).length;
+    groups.push({title:"Area 1 · Glove unloading", lead:[[out,"Output against expected"],[n0(cnt),"Gloves counted",`of ${n0(ex)} expected`],[`${sh}`,"Short cycles",`of ${n0(cs.length)} cycles`]],
+      rows:[["Cycles",n0(cs.length)],["Short cycles",`${sh}`],["Gloves counted",n0(cnt)],["Gloves expected",n0(ex)],["Output against expected",out],["Unplanned line stops",`${stops}`]]}); }
+  if($("#repA2").checked){ const vs = viol.filter(v => v.started_at>=a && v.started_at<b), al = vs.filter(v=>v.alert_triggered), resp = al.filter(v=>v.acknowledged_at);
+    const avg = resp.length ? Math.round(resp.reduce((s,v)=>s+(v.acknowledged_at-v.alert_sent_at),0)/resp.length/MIN) : null;
+    const shortMin = n0(vs.reduce((s,v)=>s+mins((v.ended_at||NOW)-v.started_at),0)), avgTxt = avg===null?"No responses":avg+" min";
+    groups.push({title:"Area 2 · Hand former station", lead:[[`${vs.length}`,"Staffing violations",`${al.length} reached an alert`],[shortMin,"Minutes short in total"],[avgTxt,"Average response after alert"]],
+      rows:[["Staffing violations",`${vs.length}`],["Reached an alert",`${al.length}`],["Minutes short in total",shortMin],["Average response after alert",avgTxt]]}); }
+  $("#repBody").innerHTML = groups.length ? groups.map(g => `<article class="card"><div class="card-head"><div><h2>${g.title}</h2><div class="sub">${esc(label)}</div></div></div>
+      <div class="figures">${g.lead.map(f => `<div class="figure"><b>${f[0]}</b><span>${f[1]}</span>${f[2]?`<small class="num">${f[2]}</small>`:""}</div>`).join("")}</div>
+      <div class="table-wrap"><table class="kv-table"><tbody>${g.rows.map(r => `<tr><td>${r[0]}</td><td class="r num">${r[1]}</td></tr>`).join("")}</tbody></table></div></article>`).join("")
+    : `<div class="card empty">${icon("info")}<b>No area selected</b><span>Select at least one area.</span></div>`;
+  $("#expCycles").disabled = state.stale || !$("#repA1").checked; $("#expViol").disabled = state.stale || !$("#repA2").checked;
+}
+const isoPKT = ms => ms ? new Date(ms + 5*HOUR).toISOString().replace(/\.\d{3}Z$/,"+05:00") : "";
+function download(name, header, rows){
+  const csv = [header.join(","), ...rows.map(r => r.map(v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g,'""')}"` : v).join(","))].join("\n");
+  const url = URL.createObjectURL(new Blob([csv],{type:"text/csv"})), a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000); toast(`Downloaded ${name}`); }
+$("#expCycles").addEventListener("click", () => { const [a,b] = period(); download(`glove_cycles_${$("#repPeriod").value}.csv`,
+  ["cycle_no","zone_id","started_at","completed_at","gloves_counted","gloves_expected","count_diff","avg_confidence"], cycles.filter(c=>c.ct>=a&&c.ct<b).map(c=>[c.no,1,isoPKT(c.st),isoPKT(c.ct),c.c,EXP,c.diff,c.conf])); });
+$("#expViol").addEventListener("click", () => { const [a,b] = period(); download(`staffing_violations_${$("#repPeriod").value}.csv`,
+  ["id","zone_id","started_at","ended_at","workers_expected","min_workers_seen","status","alert_sent_at","acknowledged_by","acknowledged_at","notes"],
+  viol.filter(v=>v.started_at>=a&&v.started_at<b).map(v=>[v.id,2,isoPKT(v.started_at),isoPKT(v.ended_at),v.workers_expected,v.min_workers_seen,v.status,isoPKT(v.alert_sent_at),v.acknowledged_by||"",isoPKT(v.acknowledged_at),v.notes||""])); });
+["#repPeriod","#repA1","#repA2"].forEach(s => $(s).addEventListener("change", renderReport));
+
+/* ---------- cameras ---------- */
+function renderCams(){
+  $("#camSub").textContent = `${D.cameras.filter(c=>c.status==="online").length} of ${D.cameras.length} online. Select a camera with an area dashboard to open it.`;
+  const on = D.cameras.filter(c=>c.status==="online").length, off = D.cameras.length - on;
+  $("#camSummary").innerHTML = `<span><span class="dot-s ok"></span><b class="num">${on}</b>online</span><span><span class="dot-s ${off?"crit":""}"></span><b class="num">${off}</b>offline</span>`;
+  // Only cameras with an area dashboard are buttons; the rest are plain tiles.
+  $("#cams").innerHTML = D.cameras.map(c => { const down = c.status !== "online", a = AREAS.find(x => x.cam === c.id && !x.disabled), tag = a ? "button" : "article";
+    return `<${tag} class="cam ${down?"down":""}" ${a?`data-view="area-${a.id}" aria-label="${c.id}, ${esc(c.location)}, ${down?"offline":"online"}, open Area ${a.id} dashboard"`:""}>
+      <div class="cam-img"><img src="assets/img/${c.image}-thumb.jpg" alt="" loading="lazy"><span class="osd">${c.id}</span>${down?`<div class="nosig">${icon("video-off","icon md")}<span>No signal since ${t(c.lastSeen)}</span></div>`:""}</div>
+      <div class="cam-body"><div class="cam-loc">${esc(c.location)}</div><div class="cam-row"><span class="cam-state"><span class="dot-s ${down?"crit":"ok"}"></span>${down?`Offline since ${t(c.lastSeen)}`:"Online"}</span>${a?`<span class="cam-link">Area ${a.id} dashboard${icon("chevron")}</span>`:""}</div></div></${tag}>`; }).join("");
+}
+
+/* ---------- events ---------- */
+let toastTimer;
+function toast(msg){ let el = $("#toast"); if(!el){ el = document.createElement("div"); el.id = "toast"; el.setAttribute("role","status");
+  el.style.cssText = "position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--bg-inverse);color:var(--on-inverse);padding:9px 14px;border-radius:4px;font:600 14px var(--font);box-shadow:var(--menu-shadow);z-index:50"; document.body.appendChild(el); }
+  el.textContent = msg; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.hidden = true, 2600); }
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b || b.disabled) return;
+  if(b.dataset.view){ go(b.dataset.view); return; }
+  if(b.dataset.goalert){ state.openAlert = b.dataset.goalert; state.alertFilter = "open"; go("alerts"); document.getElementById("alert-"+b.dataset.goalert)?.scrollIntoView({block:"center"}); return; }
+  if(b.dataset.open){ state.openAlert = state.openAlert === b.dataset.open ? null : b.dataset.open; renderAlerts(); return; }
+  if(b.dataset.ack || b.dataset.dismiss){
+    const id = b.dataset.ack || b.dataset.dismiss, a = alertsToday().find(x => x.id === id), note = (document.getElementById("note-"+id)||{}).value || "";
+    if(a.kind === "staffing"){ Object.assign(a.v, {acknowledged_by:me(), acknowledged_at:NOW, notes: note || (b.dataset.dismiss ? "Dismissed as false alarm." : "Dealt with.")}); if(b.dataset.dismiss) a.v.status = "dismissed"; }
+    if(a.kind === "camera") a.e.ack = NOW;
+    state.openAlert = null; renderAll(); toast(b.dataset.dismiss ? "Alert dismissed and logged" : "Marked as dealt with and logged"); return; }
+  if(b.dataset.range){ state.range = b.dataset.range; $$("#rangeSeg button").forEach(x => x.setAttribute("aria-pressed", x===b)); renderChart(); return; }
+  if(b.dataset.f){ state.alertFilter = b.dataset.f; renderAlerts(); return; }
+  if(b.dataset.t){ setTheme(b.dataset.t); }
+});
+$("#bannerView").addEventListener("click", () => { const a = alertsToday().find(x => x.needs && x.kind === "staffing"); state.openAlert = a && a.id; state.alertFilter = "open"; go("alerts"); });
+$("#navOpen").addEventListener("click", () => { $("#appView").classList.add("nav-open"); $("#scrim").hidden = false; });
+const closeNav = () => { $("#appView").classList.remove("nav-open"); $("#scrim").hidden = true; };
+$("#navClose").addEventListener("click", closeNav); $("#scrim").addEventListener("click", closeNav);
+addEventListener("keydown", e => { if(e.key === "Escape") closeNav(); });
+function setTheme(m){ if(m === "system") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", m);
+  $$("#themeSeg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.t === m)); try{ localStorage.setItem("midas-theme", m); }catch{} }
+$("#notesToggle").addEventListener("change", e => document.body.classList.toggle("notes-on", e.target.checked));
+$("#staleToggle").addEventListener("change", e => { state.stale = e.target.checked; renderAll(); });
+
+/* ---------- dummy live feed ----------
+   Stand-in for the real stream (source and protocol not decided). Area 1 loops a stock clip,
+   areas without a clip show their still. Both get sensor grain and a running on-screen clock,
+   and freeze on the last frame while the connection-loss simulation is on. */
+const FEED_T0 = Date.now(), REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const feedTime = () => state.stale ? NOW - 8*MIN : NOW - 2000 + (Date.now() - FEED_T0);
+const videoFailed = new Set();
+function setFeedSource(a){
+  const v = $("#liveVideo"), img = $("#liveImg"), url = a.video && !videoFailed.has(a.video) ? `assets/video/${a.video}.webm` : "";
+  if(v.dataset.src !== url){ v.dataset.src = url; v.poster = url ? `assets/img/${a.img}.jpg` : "";
+    if(url){ v.src = url; v.setAttribute("aria-label", `Live view, ${a.name}`); } else { v.pause(); v.removeAttribute("src"); v.load(); } }
+  v.hidden = !url; img.hidden = !!url;
+}
+$("#liveVideo").addEventListener("error", () => { const a = AREAS[area()-1]; if(a.video){ videoFailed.add(a.video); setFeedSource(a); } }, true);
+let grainFrames = null, grainTimer = null;
+function grainTick(){
+  const c = $("#liveGrain"), g = c.getContext("2d");
+  if(!grainFrames) grainFrames = Array.from({length:6}, () => { const im = g.createImageData(c.width, c.height), px = im.data;
+    for(let i = 0; i < px.length; i += 4){ const n = Math.random()*255; px[i] = px[i+1] = px[i+2] = n; px[i+3] = 255; } return im; });
+  g.putImageData(grainFrames[Math.floor(Math.random()*grainFrames.length)], 0, 0);
+  const f = ts(feedTime()); $("#liveFrame") && ($("#liveFrame").textContent = f);
+  $("#liveClock").textContent = `${d(NOW)} 2026  ${f}`;
+}
+function syncFeed(){
+  const on = !$("#appView").hidden && !$("#view-area").hidden && !state.stale && !document.hidden, v = $("#liveVideo");
+  if(!v.hidden){ if(on) v.play().catch(() => {}); else v.pause(); }
+  clearInterval(grainTimer); grainTimer = null;
+  if(on){ grainTick(); grainTimer = setInterval(grainTick, REDUCED ? 1000 : 90); }
+  $("#liveGrain").style.visibility = on ? "visible" : "hidden";
+}
+document.addEventListener("visibilitychange", syncFeed);
+
+function renderAll(){
+  renderChrome();
+  if(state.view.startsWith("area-")) renderArea();
+  if(state.view === "alerts") renderAlerts();
+  if(state.view === "logbook") renderLog();
+  if(state.view === "reports") renderReport();
+  if(state.view === "cameras") renderCams();
+  syncFeed();
+}
+
+try{ const m = localStorage.getItem("midas-theme"); if(m) setTheme(m); }catch{}
+initLog();
+showApp((store.get("midas-session") || "").endsWith(DOMAIN));
+</script>
+</body>
+</html>
