@@ -1,0 +1,7 @@
+{
+  "name": "midas-dashboard",
+  "compatibility_date": "2026-11-01",
+  // Static site only. No Worker code, no secrets.
+  "assets": { "directory": "./public", "not_found_handling": "single-page-application" },
+  "routes": [{ "pattern": "midas.zoosh.tech", "custom_domain": true }]
+}
