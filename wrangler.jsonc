@@ -8,10 +8,14 @@
     "directory": "./public",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/camera", "/camera/*"]
   },
   // Workers VPC: the API is reached through Cloudflare Tunnel `midas-dashboard` (020f1af0-...) on the Oracle VM,
   // with no public hostname. API_ORIGIN is only for `wrangler dev` against a local API.
-  "vpc_services": [{ "binding": "API", "service_id": "01a24069-6dc8-7a10-aa36-6e7a097e86c5", "remote": true }],
+  "vpc_services": [
+    { "binding": "API", "service_id": "01a24069-6dc8-7a10-aa36-6e7a097e86c5", "remote": true },
+    // /camera: the Camera Health Monitor's own page, through tunnel `midas-chm-laptop` (8a468c48-...) on the monitor host.
+    { "binding": "CHM", "service_id": "01a24f30-2d8f-7f52-b7e7-85555eb26dfc", "remote": true }
+  ],
   "routes": [{ "pattern": "midas.zoosh.tech", "custom_domain": true }]
 }

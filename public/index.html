@@ -807,7 +807,7 @@ const area = () => +state.view.split("-")[1];
 const DOMAIN = "@midas-safety.example";   // placeholder until the real company domain is confirmed
 const me = () => store.get("midas-session") || "";
 function showApp(on){ $("#loginView").hidden = on; $("#appView").hidden = !on;
-  if(on){ $("#meName").textContent = me(); $("#meAvatar").textContent = me().slice(0,2).toUpperCase(); go(location.hash.slice(1) || (/^\/camera/.test(location.pathname) ? "cameras" : "overview"), false); } else $("#username").focus(); }
+  if(on){ $("#meName").textContent = me(); $("#meAvatar").textContent = me().slice(0,2).toUpperCase(); go(location.hash.slice(1) || "overview", false); } else $("#username").focus(); }
 $("#loginForm").addEventListener("submit", async e => { e.preventDefault();
   const email = $("#username").value.trim().toLowerCase(), okDomain = email.endsWith(DOMAIN) && email.length > DOMAIN.length;
   if(live.on){
