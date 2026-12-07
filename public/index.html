@@ -857,10 +857,10 @@ const LIVE_MS = 1000, liveDead = new Set(), liveLast = new Map();   // LIVE_MS i
 const liveSrc = id => liveLast.get(id) || `${API}/cameras/${encodeURIComponent(id)}/live.jpg?t=${Date.now()}`;
 function liveFail(img){ liveDead.add(img.dataset.cam); img.onerror = null; if(img.dataset.fallback) img.src = img.dataset.fallback; else img.hidden = true; }
 setInterval(() => {
-  if(!live.on || document.hidden || $("#view-cameras").hidden) return;
-  $$("img.cam-live").forEach(img => { const id = img.dataset.cam; if(liveDead.has(id)) return;
+  if(!live.on || document.hidden || ($("#view-cameras").hidden && $("#view-area").hidden)) return;
+  [...new Set($$("img.cam-live").filter(i => i.offsetParent).map(i => i.dataset.cam))].forEach(id => { if(liveDead.has(id)) return;
     const url = `${API}/cameras/${encodeURIComponent(id)}/live.jpg?t=${Date.now()}`, next = new Image();
-    next.onload = () => { liveLast.set(id, url); const cur = $$("img.cam-live").find(i => i.dataset.cam === id); if(cur) cur.src = url; };
+    next.onload = () => { liveLast.set(id, url); $$("img.cam-live").filter(i => i.dataset.cam === id && i.offsetParent).forEach(i => i.src = url); };
     next.src = url; });
 }, LIVE_MS);
 function liveCam(c){
@@ -1323,7 +1323,14 @@ const FEED_T0 = Date.now(), REDUCED = matchMedia("(prefers-reduced-motion: reduc
 const feedTime = () => state.stale ? NOW - 8*MIN : NOW - 2000 + (Date.now() - FEED_T0);
 const videoFailed = new Set();
 function setFeedSource(a){
-  const v = $("#liveVideo"), img = $("#liveImg"), url = a.video && !videoFailed.has(a.video) ? `assets/video/${a.video}.webm` : "";
+  const v = $("#liveVideo"), img = $("#liveImg");
+  // A camera the monitor reports gets its pushed frame here in place of the stock clip.
+  if(live.on && !liveDead.has(a.cam) && D.cameras.some(c => c.id === a.cam && c.live)){
+    v.pause(); v.hidden = true; v.dataset.src = "live"; img.hidden = false; img.dataset.cam = a.cam; img.classList.add("cam-live");
+    img.onerror = () => { liveDead.add(a.cam); img.onerror = null; img.classList.remove("cam-live"); img.src = `assets/img/${a.img}.jpg`; };
+    img.src = liveSrc(a.cam); return; }
+  img.classList.remove("cam-live"); img.onerror = null;
+  const url = a.video && !videoFailed.has(a.video) ? `assets/video/${a.video}.webm` : "";
   if(v.dataset.src !== url){ v.dataset.src = url; v.poster = url ? `assets/img/${a.img}.jpg` : "";
     if(url){ v.src = url; v.setAttribute("aria-label", `Live view, ${a.name}`); } else { v.pause(); v.removeAttribute("src"); v.load(); } }
   v.hidden = !url; img.hidden = !!url;
