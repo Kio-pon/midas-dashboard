@@ -1,7 +1,17 @@
 {
   "name": "midas-dashboard",
   "compatibility_date": "2026-11-01",
-  // Static site only. No Worker code, no secrets.
-  "assets": { "directory": "./public", "not_found_handling": "single-page-application" },
+  // Static site from public/. /api/* goes through src/worker.js to the API on the Oracle VM.
+  // Secret: PROXY_SECRET (wrangler secret put). Never in this file.
+  "main": "src/worker.js",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // Workers VPC: the API is reached through Cloudflare Tunnel `midas-dashboard` (020f1af0-...) on the Oracle VM,
+  // with no public hostname. API_ORIGIN is only for `wrangler dev` against a local API.
+  "vpc_services": [{ "binding": "API", "service_id": "01a24069-6dc8-7a10-aa36-6e7a097e86c5", "remote": true }],
   "routes": [{ "pattern": "midas.zoosh.tech", "custom_domain": true }]
 }

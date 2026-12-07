@@ -423,6 +423,9 @@ button.cam:hover{box-shadow:0 0 0 1px var(--text-3),0 2px 6px rgba(0,0,0,.08)}
 .cam-row{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px;color:var(--text-2)}
 .cam-state{display:inline-flex;align-items:center;gap:7px}
 .cam.down .cam-state{color:var(--crit);font-weight:600}
+.cam.down.warn{box-shadow:var(--edge),inset 0 -3px 0 var(--amber)} .cam.down.warn .cam-state{color:var(--warn)}
+.cam.down.off{box-shadow:var(--edge),inset 0 -3px 0 var(--text-3)} .cam.down.off .cam-state{color:var(--text-2)}
+#view-health .card{margin-bottom:14px} .health-list{padding:0 18px 10px}
 .cam-link{display:inline-flex;align-items:center;gap:2px;color:var(--text-3)}
 .cam-link .icon{transform:rotate(-90deg);width:14px;height:14px}
 button.cam:hover .cam-link{color:var(--brand)}
@@ -604,7 +607,7 @@ button.log:focus-visible,.att-done:focus-visible{outline:2px solid var(--brand);
           <button type="button" id="pwToggle" aria-label="Show password"><svg class="icon"><use href="#i-eye"/></svg></button></div></div>
       <button class="btn primary" type="submit">Sign in</button>
     </form>
-    <div class="login-help"><span>Mockup access: any address ending <code>@midas-safety.example</code>, password <code>admin</code>.</span><span>The real company email domain is not confirmed yet.</span></div>
+    <div class="login-help"><span id="loginHint">Mockup access: any address ending <code>@midas-safety.example</code>, password <code>admin</code>.</span><span>The real company email domain is not confirmed yet.</span></div>
     <div class="note"><svg class="icon"><use href="#i-info"/></svg><span>Senior team, 21 Oct: everyone signs in with a MIDAS Safety email and gets the same access. No supervisor or viewer roles.</span></div>
   </div></div>
 </main>
@@ -633,6 +636,7 @@ button.log:focus-visible,.att-done:focus-visible{outline:2px solid var(--brand);
         <button class="nav-link" data-view="logbook"><svg class="icon md"><use href="#i-book"/></svg><span class="nl">Logbook</span></button>
         <button class="nav-link" data-view="reports"><svg class="icon md"><use href="#i-chart"/></svg><span class="nl">Reports</span></button>
         <button class="nav-link" data-view="cameras"><svg class="icon md"><use href="#i-grid"/></svg><span class="nl">Cameras</span><span class="tag num" id="navCams"></span></button>
+        <button class="nav-link" data-view="health"><svg class="icon md"><use href="#i-server"/></svg><span class="nl">System health</span></button>
       </div>
     </div>
     <div class="nav-foot">
@@ -751,9 +755,17 @@ button.log:focus-visible,.att-done:focus-visible{outline:2px solid var(--brand);
         <div class="note"><svg class="icon"><use href="#i-info"/></svg><span>Camera health comes from the separate CCTV health monitoring project and is display only. It is not in DATA_SPEC yet. The count of 8 cameras is unconfirmed.</span></div>
       </section>
 
+      <section class="view" id="view-health" hidden>
+        <div class="view-head"><div><h1>System health</h1><p>States as reported by the backend. The dashboard applies no thresholds of its own.</p></div><button class="btn" id="liveRefresh" hidden>Refresh</button></div>
+        <article class="card"><div class="card-head"><div><h2>Plant data link</h2></div></div><div class="health-list" id="hLink"></div></article>
+        <article class="card"><div class="card-head"><div><h2>Processing machine</h2><div class="sub" id="hMachineSub"></div></div></div><div class="health-list" id="hMachine"></div></article>
+        <article class="card"><div class="card-head"><div><h2>Video sources</h2><div class="sub" id="hCamSub"></div></div><button class="btn link" data-view="cameras">Camera wall</button></div><div class="health-list" id="hCams"></div></article>
+        <div class="note"><svg class="icon"><use href="#i-info"/></svg><span id="hNote">The sources of machine health and link state are TBD (SYS.1.17, SYS.1.18). Test records are switched on in the footer.</span></div>
+      </section>
+
       <footer class="foot">
         <span>Mockup. Dummy data from DATA_SPEC v1.0, 19 Oct 11:00 to 21 Oct 11:00 PKT. Photos: Pexels. Area 1 feed: Gigaset, Wikimedia Commons, CC BY 4.0.</span>
-        <span style="display:flex;gap:16px;flex-wrap:wrap"><label class="check"><input type="checkbox" id="notesToggle">Review notes</label><label class="check"><input type="checkbox" id="staleToggle">Simulate connection loss</label></span>
+        <span style="display:flex;gap:16px;flex-wrap:wrap"><label class="check"><input type="checkbox" id="notesToggle">Review notes</label><label class="check"><input type="checkbox" id="staleToggle">Simulate connection loss</label><label class="check"><input type="checkbox" id="degradedToggle">Simulate degraded link</label><label class="check"><input type="checkbox" id="camStatesToggle">Every camera state</label><label class="check"><input type="checkbox" id="machineToggle">Test machine status</label></span>
       </footer>
     </div>
   </div>
@@ -787,7 +799,7 @@ const AREAS = [
   {id:3,name:"Area 3 · Solvent tank check",disabled:true,ico:"gauge"},
   {id:4,name:"Area 4 · Solvent sampling",disabled:true,ico:"gauge"},
 ];
-const VIEW_NAMES = {overview:"Overview", alerts:"Alerts", logbook:"Logbook", reports:"Reports", cameras:"Cameras"};
+const VIEW_NAMES = {overview:"Overview", alerts:"Alerts", logbook:"Logbook", reports:"Reports", cameras:"Cameras", health:"System health"};
 const state = { view:"overview", range:"today", alertFilter:"open", openAlert:null, stale:false };
 const area = () => +state.view.split("-")[1];
 
@@ -795,15 +807,110 @@ const area = () => +state.view.split("-")[1];
 const DOMAIN = "@midas-safety.example";   // placeholder until the real company domain is confirmed
 const me = () => store.get("midas-session") || "";
 function showApp(on){ $("#loginView").hidden = on; $("#appView").hidden = !on;
-  if(on){ $("#meName").textContent = me(); $("#meAvatar").textContent = me().slice(0,2).toUpperCase(); go(location.hash.slice(1) || "overview", false); } else $("#username").focus(); }
-$("#loginForm").addEventListener("submit", e => { e.preventDefault();
+  if(on){ $("#meName").textContent = me(); $("#meAvatar").textContent = me().slice(0,2).toUpperCase(); go(location.hash.slice(1) || (/^\/camera/.test(location.pathname) ? "cameras" : "overview"), false); } else $("#username").focus(); }
+$("#loginForm").addEventListener("submit", async e => { e.preventDefault();
   const email = $("#username").value.trim().toLowerCase(), okDomain = email.endsWith(DOMAIN) && email.length > DOMAIN.length;
+  if(live.on){
+    try{ await api("/auth/login", {method:"POST", body:JSON.stringify({email, password:$("#password").value})});
+      $("#loginError").hidden = true; store.set("midas-session", email); await loadLive(); showApp(true); }
+    catch(err){ $("#loginErrorText").textContent = err.message; $("#loginError").hidden = false; $("#password").value = ""; $("#password").focus(); }
+    return; }
   if(okDomain && $("#password").value === "admin"){ $("#loginError").hidden = true; store.set("midas-session", email); showApp(true); }
   else { $("#loginErrorText").textContent = okDomain ? "Email or password is incorrect. Check both and try again." : "Use your MIDAS Safety email address to sign in.";
     $("#loginError").hidden = false; $("#password").value = ""; $("#password").focus(); } });
 $("#pwToggle").addEventListener("click", () => { const i = $("#password"), show = i.type === "password"; i.type = show ? "text" : "password";
   $("#pwToggle").setAttribute("aria-label", show ? "Hide password" : "Show password"); $("#pwToggle").innerHTML = icon(show ? "eye-off" : "eye"); });
-$("#signOut").addEventListener("click", () => { store.del("midas-session"); $("#password").value = ""; history.replaceState(null,"",location.pathname); showApp(false); syncFeed(); });
+$("#signOut").addEventListener("click", () => { if(live.on) api("/auth/logout", {method:"POST", body:"{}"}).catch(() => {}); store.del("midas-session"); $("#password").value = ""; history.replaceState(null,"",location.pathname); showApp(false); syncFeed(); });
+
+/* ---------- health states (SYS.1.13, 1.17, 1.18) ---------- */
+function camState(c){
+  if(c && c.status === "online") return {k:"online", short:"online", label:c.learning ? "Online, learning the reference view" : "Online", dot:"ok"};
+  if(c && c.status === "fault") return {k:"fault", short:c.fault.label.toLowerCase(), label:c.fault.label, dot:SEV[c.fault.severity] >= SEV.High ? "crit" : "warn"};
+  if(c && c.status === "offline") return {k:"offline", short:"offline", label:c.lastSeen ? `Offline since ${t(c.lastSeen)}` : "Offline", dot:"crit"};
+  if(c && c.status === "view_obstructed") return {k:"obstructed", short:"view obstructed", label:"View obstructed", dot:"warn"};
+  return {k:"unknown", short:"not reported", label:"Status not reported", dot:"off"};
+}
+/* ---------- live API (same origin: midas.zoosh.tech/api/v1) ----------
+   When the API answers, sign-in and camera health (SYS.1.13, 1.16) come from it and the other views keep
+   the dummy data. With no API (local file server, API down) the page runs as the mockup did.
+   Camera data refreshes on sign-in, on every view change and with Refresh: no polling interval is set,
+   because no source gives one (SYS.1.22, open question Q1). */
+const API = "/api/v1", SEV = {Low:1, Medium:2, High:3, Critical:4};
+const live = { on:false, monitors:[], loadedAt:null, error:null };
+const CAM_IMG = Object.fromEntries(D.cameras.map(c => [c.id, c.image]));
+async function api(path, opts = {}){
+  const r = await fetch(API + path, {credentials:"same-origin", ...opts, headers:{...(opts.body ? {"Content-Type":"application/json"} : {}), ...(opts.headers || {})}});
+  const body = r.status === 204 ? null : await r.json().catch(() => null);
+  if(!r.ok) throw Object.assign(new Error(body?.error || `The dashboard API answered ${r.status}.`), {status:r.status});
+  return body;
+}
+async function detectLive(){
+  try{ const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 4000);
+    const r = await fetch(API + "/health", {signal:ctl.signal}); clearTimeout(timer);
+    live.on = r.ok && (await r.json().catch(() => ({}))).ok === true; }
+  catch{ live.on = false; }
+  // The API knows only its seeded accounts, so the "any address" hint is wrong once it is connected.
+  if(live.on) $("#loginHint").innerHTML = "Test access: <code>supervisor.a@midas-safety.example</code>, password <code>admin</code>.";
+}
+// Live view: the newest frame the Camera Health Monitor pushed for a camera. The page asks again every LIVE_MS.
+const LIVE_MS = 1000, liveDead = new Set(), liveLast = new Map();   // LIVE_MS is a placeholder, no source gives a refresh interval
+const liveSrc = id => liveLast.get(id) || `${API}/cameras/${encodeURIComponent(id)}/live.jpg?t=${Date.now()}`;
+function liveFail(img){ liveDead.add(img.dataset.cam); img.onerror = null; if(img.dataset.fallback) img.src = img.dataset.fallback; else img.hidden = true; }
+setInterval(() => {
+  if(!live.on || document.hidden || $("#view-cameras").hidden) return;
+  $$("img.cam-live").forEach(img => { const id = img.dataset.cam; if(liveDead.has(id)) return;
+    const url = `${API}/cameras/${encodeURIComponent(id)}/live.jpg?t=${Date.now()}`, next = new Image();
+    next.onload = () => { liveLast.set(id, url); const cur = $$("img.cam-live").find(i => i.dataset.cam === id); if(cur) cur.src = url; };
+    next.src = url; });
+}, LIVE_MS);
+function liveCam(c){
+  const worst = [...c.faults].sort((a,b) => SEV[b.severity] - SEV[a.severity])[0] || null;
+  const status = !c.monitoringOk || c.status === "Unknown" ? null : c.status === "Offline" ? "offline"
+    : c.faults.some(f => f.category === "Obstruction") ? "view_obstructed" : c.status === "Healthy" || c.status === "Learning" ? "online" : "fault";
+  return {id:c.cameraId, location:c.name, area:c.area, image:CAM_IMG[c.cameraId] || null, status, live:true, learning:c.status === "Learning",
+    fault:worst, lastSeen:c.lastFrameAt ? Date.parse(c.lastFrameAt) : null};
+}
+const liveEvent = e => ({id:e.id, camera:e.cameraId, type:e.key, label:e.label, severity:e.severity, detail:e.detail,
+  started_at:Date.parse(e.detectedAt), ended_at:e.clearedAt ? Date.parse(e.clearedAt) : null, clearReason:e.clearReason, images:e.images, live:true, ack:null});
+async function loadLive(){
+  if(!live.on || !me()) return;
+  try{
+    const [cams, evs] = await Promise.all([api("/cameras"), api("/camera-events")]);
+    live.monitors = cams.monitors;
+    D.cameras.splice(0, D.cameras.length, ...cams.cameras.map(liveCam));
+    const marks = new Map(camEvents.map(e => [e.id, e]));   // keep this browser's "dealt with" marks across refreshes
+    camEvents.splice(0, camEvents.length, ...evs.map(liveEvent).map(e => { const o = marks.get(e.id); return o?.ack ? {...e, ack:o.ack, ackBy:o.ackBy, note:o.note} : e; }));
+    live.loadedAt = Date.now(); live.error = null; liveDead.clear();
+  }catch(err){
+    if(err.status === 401){ store.del("midas-session"); showApp(false); return; }
+    live.error = err.message;
+  }
+}
+const refreshLive = () => loadLive().then(renderAll);
+const liveLinkRows = () => live.monitors.length
+  ? live.monitors.map(m => { const at = Date.parse(m.lastHeartbeatAt); return hRow("off", `Camera Health Monitor ${m.monitorId}`, `Last heartbeat ${d(at)} ${ts(at)}, ${m.timingProfile} timing`); }).join("")
+  : hRow("off", "Camera Health Monitor", "No heartbeat received yet");
+
+const LINK = {connected:{label:"Connected", dot:"ok"}, degraded:{label:"Degraded", dot:"warn"}, lost:{label:"Lost", dot:"crit"}};
+const linkState = () => state.stale ? "lost" : state.degraded ? "degraded" : "connected";
+const CAM_STATUS = D.cameras.map(c => c.status);
+/* Test records only: the real source and field names are TBD. */
+const TEST_MACHINE = [{name:"Processing machine 1, test record", status:"Running", dot:"ok"}, {name:"Processing machine 2, test record", status:"Fault", dot:"crit"}];
+const hRow = (dot, name, text) => `<div class="row-link compact static"><span class="dot-s ${dot}"></span><span class="loc">${esc(name)}</span><span class="st">${esc(text)}</span></div>`;
+function renderHealth(){
+  const l = LINK[linkState()];
+  $("#hLink").innerHTML = live.on ? liveLinkRows() : hRow(l.dot, "Plant to dashboard link", state.stale ? `Lost, last data ${t(NOW-8*MIN)}` : l.label);
+  $("#liveRefresh").hidden = !live.on;
+  $("#hNote").textContent = live.on
+    ? `Live: camera states come from the Camera Health Monitor through the dashboard API${live.loadedAt ? `, loaded ${ts(live.loadedAt)}` : ""}. The limit for showing the link as Lost is open (Q2). Machine health has no source yet (SYS.1.17).${live.error ? ` Last refresh failed: ${live.error}` : ""}`
+    : "The sources of machine health and link state are TBD (SYS.1.17, SYS.1.18). Test records are switched on in the footer.";
+  $("#hMachineSub").textContent = state.machines ? "Test records, not live data" : "No source connected";
+  $("#hMachine").innerHTML = state.machines ? TEST_MACHINE.map(m => hRow(m.dot, m.name, m.status)).join("") : hRow("off", "Processing machine", "Not reported");
+  const up = D.cameras.filter(c => c.status === "online").length;
+  $("#hCamSub").textContent = `${up} of ${D.cameras.length} online`;
+  $("#hCams").innerHTML = D.cameras.map(c => { const st = camState(c); return hRow(st.dot, `${c.id}, ${c.location}`, st.label); }).join("") +
+    AREAS.filter(a => !a.disabled && !D.cameras.some(c => c.id === a.cam)).map(a => hRow("off", a.name, "No camera configured")).join("");
+}
 
 /* ---------- routing ---------- */
 function go(view, push=true){
@@ -813,6 +920,7 @@ function go(view, push=true){
   Object.keys(VIEW_NAMES).forEach(v => $("#view-"+v).hidden = state.view !== v);
   $("#shell")?.classList.remove("nav-open"); $("#appView").classList.remove("nav-open"); $("#scrim").hidden = true;
   renderAll(); window.scrollTo(0,0);
+  if(live.on && me() && live.loadedAt) refreshLive();   // camera health is re-read on every view change
 }
 
 /* ---------- derived ---------- */
@@ -832,8 +940,8 @@ function alertsToday(){
   D.lineStops.filter(s => s.started_at >= TODAY).forEach(s => out.push({kind:"stop", id:"s"+D.lineStops.indexOf(s), s, at:s.started_at + 10*MIN,
     title:`Area 1 line stopped, no gloves for ${s.minutes} min`, meta:`${t(s.started_at)} to ${t(s.ended_at)}, outside a scheduled break`, needs:false, st:{label:"Ended",cls:""}}));
   camEvents.filter(e => e.started_at >= TODAY || !e.ended_at).forEach(e => out.push({kind:"camera", id:"c"+camEvents.indexOf(e), e, at:e.started_at,
-    title: e.type === "offline" ? `${e.camera} offline` : `${e.camera} view obstructed`,
-    meta: e.ended_at ? `${t(e.started_at)} to ${t(e.ended_at)}, reported by CCTV health` : `Since ${t(e.started_at)}, reported by CCTV health`,
+    title: e.label ? `${e.camera}: ${e.label}` : e.type === "offline" ? `${e.camera} offline` : `${e.camera} view obstructed`,
+    meta: e.ended_at ? `${t(e.started_at)} to ${t(e.ended_at)}, reported by ${e.live ? "the Camera Health Monitor" : "CCTV health"}` : `Since ${t(e.started_at)}, reported by ${e.live ? "the Camera Health Monitor" : "CCTV health"}`,
     needs: !e.ended_at && !e.ack, st: e.ended_at ? {label:"Ended",cls:""} : e.ack ? {label:"Acknowledged",cls:"warn"} : {label:"Needs response",cls:"crit"}}));
   return out.sort((a,b) => b.at - a.at);
 }
@@ -920,8 +1028,8 @@ function renderOverview(){
   const up = D.cameras.filter(c => c.status === "online").length, down = D.cameras.filter(c => c.status !== "online");
   $("#ovHealthSub").textContent = `${up} of ${D.cameras.length} cameras online, from CCTV health`;
   $("#ovHealth").innerHTML =
-    `<div class="row-link compact static"><span class="dot-s ${state.stale?"crit":"ok"}"></span><span class="loc">MIDAS database link</span><span class="st ${state.stale?"down":""}">${state.stale ? `Lost, last data ${t(NOW-8*MIN)}` : "Connected"}</span></div>` +
-    down.map(c => `<button class="row-link compact" data-view="cameras"><span class="dot-s crit"></span><span class="id">${c.id}</span><span class="loc">${esc(c.location)}</span><span class="st down">Offline since ${t(c.lastSeen)}</span></button>`).join("") +
+    (live.on ? liveLinkRows() : `<div class="row-link compact static"><span class="dot-s ${LINK[linkState()].dot}"></span><span class="loc">MIDAS database link</span><span class="st ${state.stale?"down":""}">${state.stale ? `Lost, last data ${t(NOW-8*MIN)}` : LINK[linkState()].label}</span></div>`) +
+    down.map(c => `<button class="row-link compact" data-view="cameras"><span class="dot-s ${camState(c).dot}"></span><span class="id">${c.id}</span><span class="loc">${esc(c.location)}</span><span class="st down">${camState(c).label}</span></button>`).join("") +
     `<div class="row-link compact static"><span class="dot-s ok"></span><span class="loc">${down.length ? `${up} other camera${up===1?"":"s"}` : `All ${up} cameras`}</span><span class="st">Online</span></div>`;
 }
 
@@ -937,7 +1045,7 @@ function renderArea(){
   $("#liveClock").textContent = `${d(NOW)} 2026  ${ts(frame)}`;
   $("#liveConn").textContent = state.stale ? "Feed paused" : "Connected";
   $("#live").classList.toggle("stale", state.stale);
-  $("#liveMeta").innerHTML = `<span>Last frame <b class="num" id="liveFrame">${ts(frame)}</b></span><span>Camera health: <b>${cam && cam.status === "online" ? "online" : "offline"}</b></span>`;
+  $("#liveMeta").innerHTML = `<span>Last frame <b class="num" id="liveFrame">${ts(frame)}</b></span><span>Camera health: <b>${camState(cam).short}</b></span>`;
   const al = alertsToday(), needs = al.filter(x => x.needs);
   $("#wAlertsCard").classList.toggle("urgent", needs.length > 0);
   $("#wAlertsSub").textContent = needs.length ? `${needs.length} open, ${al.length} today` : `None open, ${al.length} today`;
@@ -948,14 +1056,14 @@ function renderArea(){
   const up = D.cameras.filter(c => c.status === "online").length;
   $("#wCamsSub").textContent = `${up} of ${D.cameras.length} online, from CCTV health`;
   $("#wCams").innerHTML = D.cameras.map(c => { const down = c.status !== "online", ar = AREAS.find(x => x.cam === c.id && !x.disabled);
-    return `<button class="row-link compact" data-view="${ar ? "area-"+ar.id : "cameras"}"><span class="dot-s ${down?"crit":"ok"}"></span><span class="id">${c.id}</span><span class="loc">${esc(c.location)}</span><span class="st ${down?"down":""}">${down?`Offline ${t(c.lastSeen)}`:"Online"}</span></button>`; }).join("");
+    return `<button class="row-link compact" data-view="${ar ? "area-"+ar.id : "cameras"}"><span class="dot-s ${camState(c).dot}"></span><span class="id">${c.id}</span><span class="loc">${esc(c.location)}</span><span class="st ${down?"down":""}">${camState(c).label}</span></button>`; }).join("");
   renderStats(); renderChart(); renderTable();
 }
 const kpi = (label, value, foot, cls="") => `<div class="kpi ${cls}"><div class="kpi-label">${label}</div><div class="kpi-value">${value}</div><div class="kpi-foot">${foot}</div></div>`;
 const statusChip = s => `<span class="status ${s.cls}"><i></i>${s.label}</span>`;
 function renderStats(){
   const el = $("#stats"), cam = D.cameras.find(c => c.id === AREAS[area()-1].cam);
-  const camText = state.stale ? `<span>Feed paused</span>` : `<span><span class="id">${cam.id}</span> ${cam.status}</span>`;
+  const camText = state.stale ? `<span>Feed paused</span>` : `<span><span class="id">${cam.id}</span> ${camState(cam).short}</span>`;
   if(area() === 1){
     const today = cycles.filter(c => c.ct >= TODAY), last = cycles[cycles.length-1];
     const shortN = today.filter(c => c.diff > 0).length, counted = today.reduce((s,c)=>s+c.c,0), expected = today.length*EXP;
@@ -1074,7 +1182,8 @@ function alertCard(a){
         ${v.acknowledged_by?`<dt>Responded</dt><dd>${esc(v.acknowledged_by)}, ${t(v.acknowledged_at)}</dd>`:""}${v.notes?`<dt>Note</dt><dd>${esc(v.notes)}</dd>`:""}</dl>
       ${a.needs?`<div class="field"><label for="note-${a.id}">Note for the log</label><textarea class="input" id="note-${a.id}" rows="2" placeholder="What was done, for example: relief operator sent"></textarea></div>
         <div class="actions"><button class="btn primary" data-ack="${a.id}" ${dis}>${icon("check")}Mark dealt with</button><button class="btn" data-dismiss="${a.id}" ${dis}>Dismiss as false alarm</button></div>`:""}</div></div>`; }
-  if(open && a.kind === "camera") detail = `<div class="alert-detail" style="grid-template-columns:minmax(0,1fr)"><dl class="kv"><dt>Camera</dt><dd>${a.e.camera}</dd><dt>Since</dt><dd>${d(a.e.started_at)} ${ts(a.e.started_at)}</dd><dt>Source</dt><dd>CCTV health monitoring project</dd>${a.e.ack?`<dt>Responded</dt><dd>${esc(a.e.ackBy||"")}, ${t(a.e.ack)}</dd><dt>Note</dt><dd>${esc(a.e.note||"")}</dd>`:""}</dl>
+  if(open && a.kind === "camera") detail = `<div class="alert-detail" style="grid-template-columns:minmax(0,1fr)"><dl class="kv"><dt>Camera</dt><dd>${esc(a.e.camera)}</dd>${a.e.live ? `<dt>Fault</dt><dd>${esc(a.e.label)}, ${esc(a.e.severity)}</dd><dt>Reading</dt><dd>${esc(a.e.detail)}</dd>` : ""}<dt>Since</dt><dd>${d(a.e.started_at)} ${ts(a.e.started_at)}</dd>${a.e.live && a.e.ended_at ? `<dt>Cleared</dt><dd>${ts(a.e.ended_at)}${a.e.clearReason === "source_stopped" ? ", camera no longer watched" : ""}</dd>` : ""}<dt>Source</dt><dd>${a.e.live ? "Camera Health Monitor" : "CCTV health monitoring project"}</dd>${a.e.ack?`<dt>Responded</dt><dd>${esc(a.e.ackBy||"")}, ${t(a.e.ack)}</dd><dt>Note</dt><dd>${esc(a.e.note||"")}</dd>`:""}</dl>
+    ${a.e.live && a.e.images?.includes("evidence") ? `<img src="${API}/camera-events/${encodeURIComponent(a.e.id)}/evidence.jpg" alt="Evidence frame from ${esc(a.e.camera)}, display only" style="width:100%;max-width:640px;border-radius:8px;margin-top:12px" loading="lazy">` : ""}
     ${a.needs?`<div class="actions"><button class="btn primary" data-ack="${a.id}" ${dis}>${icon("check")}Mark dealt with</button></div>`:""}</div>`;
   if(open && a.kind === "stop") detail = `<div class="alert-detail" style="grid-template-columns:minmax(0,1fr)"><dl class="kv"><dt>Stopped</dt><dd>${ts(a.s.started_at)}</dd><dt>Restarted</dt><dd>${ts(a.s.ended_at)}</dd><dt>Duration</dt><dd>${a.s.minutes} min</dd></dl>
     <div class="note"><svg class="icon"><use href="#i-info"/></svg><span>Derived from gaps between cycles longer than 10 min outside a scheduled break (UN.1.8). The rule is not in DATA_SPEC.</span></div></div>`;
@@ -1112,7 +1221,7 @@ function logEvents(){
     if(v.acknowledged_at) ev.push({at:v.acknowledged_at, d:"info", text:`${v.status==="dismissed"?"Alert dismissed":"Alert dealt with"} by ${v.acknowledged_by}`, sub:v.notes||"", cat:"Staffing", go:"v"+v.id});
     if(v.ended_at) ev.push({at:v.ended_at, d:"ok", text:"Area 2 back to full staffing", sub:`Short for ${mins(v.ended_at-v.started_at)} min`, cat:"Staffing", go:"v"+v.id}); });
   D.lineStops.forEach((s,i) => { ev.push({at:s.started_at, d:"warn", text:"Area 1 line stopped", sub:"No cycle completed, outside a scheduled break", cat:"Line", go:"s"+i}); ev.push({at:s.ended_at, d:"ok", text:"Area 1 line restarted", sub:`Stopped for ${s.minutes} min`, cat:"Line", go:"s"+i}); });
-  camEvents.forEach((e,i) => { ev.push({at:e.started_at, d:"warn", text:`${e.camera} ${e.type==="offline"?"went offline":"view obstructed"}`, sub:"Reported by CCTV health", cat:"Camera", go:"c"+i}); if(e.ack) ev.push({at:e.ack, d:"info", text:`${e.camera} alert dealt with by ${e.ackBy}`, sub:e.note||"", cat:"Camera", go:"c"+i}); if(e.ended_at) ev.push({at:e.ended_at, d:"ok", text:`${e.camera} back online`, sub:"", cat:"Camera", go:"c"+i}); });
+  camEvents.forEach((e,i) => { ev.push({at:e.started_at, d:"warn", text: e.label ? `${e.camera}: ${e.label}` : `${e.camera} ${e.type==="offline"?"went offline":"view obstructed"}`, sub: e.live ? "Reported by the Camera Health Monitor" : "Reported by CCTV health", cat:"Camera", go:"c"+i}); if(e.ack) ev.push({at:e.ack, d:"info", text:`${e.camera} alert dealt with by ${e.ackBy}`, sub:e.note||"", cat:"Camera", go:"c"+i}); if(e.ended_at) ev.push({at:e.ended_at, d:"ok", text: e.label ? `${e.camera}: ${e.label} cleared` : `${e.camera} back online`, sub:"", cat:"Camera", go:"c"+i}); });
   return ev.filter(x => x.at <= NOW).sort((a,b) => b.at - a.at);
 }
 function renderLog(){
@@ -1159,14 +1268,15 @@ $("#expViol").addEventListener("click", () => { const [a,b] = period(); download
 
 /* ---------- cameras ---------- */
 function renderCams(){
-  $("#camSub").textContent = `${D.cameras.filter(c=>c.status==="online").length} of ${D.cameras.length} online. Select a camera with an area dashboard to open it.`;
-  const on = D.cameras.filter(c=>c.status==="online").length, off = D.cameras.length - on;
-  $("#camSummary").innerHTML = `<span><span class="dot-s ok"></span><b class="num">${on}</b>online</span><span><span class="dot-s ${off?"crit":""}"></span><b class="num">${off}</b>offline</span>`;
+  const n = k => D.cameras.filter(c => camState(c).k === k).length;
+  $("#camSub").textContent = `${n("online")} of ${D.cameras.length} online. Select a camera with an area dashboard to open it.`;
+  $("#camSummary").innerHTML = [["online","ok","online"],["offline","crit","offline"],["obstructed","warn","obstructed"],["fault","warn","with another fault"],["unknown","off","not reported"]]
+    .map(([k,dot,label]) => `<span><span class="dot-s ${n(k)?dot:""}"></span><b class="num">${n(k)}</b>${label}</span>`).join("");
   // Only cameras with an area dashboard are buttons; the rest are plain tiles.
-  $("#cams").innerHTML = D.cameras.map(c => { const down = c.status !== "online", a = AREAS.find(x => x.cam === c.id && !x.disabled), tag = a ? "button" : "article";
-    return `<${tag} class="cam ${down?"down":""}" ${a?`data-view="area-${a.id}" aria-label="${c.id}, ${esc(c.location)}, ${down?"offline":"online"}, open Area ${a.id} dashboard"`:""}>
-      <div class="cam-img"><img src="assets/img/${c.image}-thumb.jpg" alt="" loading="lazy"><span class="osd">${c.id}</span>${down?`<div class="nosig">${icon("video-off","icon md")}<span>No signal since ${t(c.lastSeen)}</span></div>`:""}</div>
-      <div class="cam-body"><div class="cam-loc">${esc(c.location)}</div><div class="cam-row"><span class="cam-state"><span class="dot-s ${down?"crit":"ok"}"></span>${down?`Offline since ${t(c.lastSeen)}`:"Online"}</span>${a?`<span class="cam-link">Area ${a.id} dashboard${icon("chevron")}</span>`:""}</div></div></${tag}>`; }).join("");
+  $("#cams").innerHTML = D.cameras.map(c => { const st = camState(c), down = st.k !== "online", a = AREAS.find(x => x.cam === c.id && !x.disabled), tag = a ? "button" : "article";
+    return `<${tag} class="cam ${down?"down "+st.dot:""}" ${a?`data-view="area-${a.id}" aria-label="${c.id}, ${esc(c.location)}, ${st.short}, open Area ${a.id} dashboard"`:""}>
+      <div class="cam-img">${c.live ? `<img class="cam-live" data-cam="${esc(c.id)}" data-fallback="${c.image ? `assets/img/${c.image}-thumb.jpg` : ""}" src="${liveSrc(c.id)}" alt="Live view from ${esc(c.id)}, display only" onerror="liveFail(this)">` : c.image ? `<img src="assets/img/${c.image}-thumb.jpg" alt="" loading="lazy">` : ""}<span class="osd">${c.id}</span>${down && !(c.live && c.status !== "offline")?`<div class="nosig">${icon("video-off","icon md")}<span>${st.label}</span></div>`:""}</div>
+      <div class="cam-body"><div class="cam-loc">${esc(c.location)}</div><div class="cam-row"><span class="cam-state"><span class="dot-s ${st.dot}"></span>${st.label}</span>${a?`<span class="cam-link">Area ${a.id} dashboard${icon("chevron")}</span>`:""}</div></div></${tag}>`; }).join("");
 }
 
 /* ---------- events ---------- */
@@ -1200,6 +1310,10 @@ function setTheme(m){ if(m === "system") document.documentElement.removeAttribut
   $$("#themeSeg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.t === m)); try{ localStorage.setItem("midas-theme", m); }catch{} }
 $("#notesToggle").addEventListener("change", e => document.body.classList.toggle("notes-on", e.target.checked));
 $("#staleToggle").addEventListener("change", e => { state.stale = e.target.checked; renderAll(); });
+$("#degradedToggle").addEventListener("change", e => { state.degraded = e.target.checked; renderAll(); });
+$("#machineToggle").addEventListener("change", e => { state.machines = e.target.checked; renderAll(); });
+$("#camStatesToggle").addEventListener("change", e => { const test = {"cam-02":"view_obstructed", "cam-07":null};
+  D.cameras.forEach((c,i) => c.status = e.target.checked && c.id in test ? test[c.id] : CAM_STATUS[i]); renderAll(); });
 
 /* ---------- dummy live feed ----------
    Stand-in for the real stream (source and protocol not decided). Area 1 loops a stock clip,
@@ -1241,13 +1355,20 @@ function renderAll(){
   if(state.view === "logbook") renderLog();
   if(state.view === "reports") renderReport();
   if(state.view === "cameras") renderCams();
+  if(state.view === "health") renderHealth();
   syncFeed();
 }
 
 try{ const m = localStorage.getItem("midas-theme"); if(m) setTheme(m); }catch{}
 try{ if(localStorage.getItem("midas-nav-mini") === "1" && !DRAWER.matches) setMini(true); }catch{}
 initLog();
-showApp((store.get("midas-session") || "").endsWith(DOMAIN));
+$("#liveRefresh").addEventListener("click", () => refreshLive().then(() => toast(live.error ? "Refresh failed" : "Camera health refreshed")));
+(async () => {
+  await detectLive();
+  let signedIn = (store.get("midas-session") || "").endsWith(DOMAIN);
+  if(live.on && signedIn){ try{ await api("/me"); await loadLive(); }catch{ store.del("midas-session"); signedIn = false; } }
+  showApp(signedIn);
+})();
 </script>
 </body>
 </html>
