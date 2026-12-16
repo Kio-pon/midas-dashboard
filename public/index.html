@@ -857,7 +857,7 @@ const LIVE_MS = 1000, liveDead = new Set(), liveLast = new Map();   // LIVE_MS i
 const liveSrc = id => liveLast.get(id) || `${API}/cameras/${encodeURIComponent(id)}/live.jpg?t=${Date.now()}`;
 function liveFail(img){ liveDead.add(img.dataset.cam); img.onerror = null; if(img.dataset.fallback) img.src = img.dataset.fallback; else img.hidden = true; }
 setInterval(() => {
-  if(!live.on || document.hidden || ($("#view-cameras").hidden && $("#view-area").hidden)) return;
+  if(!live.on || document.hidden || ($("#view-cameras").hidden && $("#view-area").hidden && $("#view-overview").hidden)) return;
   [...new Set($$("img.cam-live").filter(i => i.offsetParent).map(i => i.dataset.cam))].forEach(id => { if(liveDead.has(id)) return;
     const url = `${API}/cameras/${encodeURIComponent(id)}/live.jpg?t=${Date.now()}`, next = new Image();
     next.onload = () => { liveLast.set(id, url); $$("img.cam-live").filter(i => i.dataset.cam === id && i.offsetParent).forEach(i => i.src = url); };
@@ -992,7 +992,7 @@ const logRow = x => `<button class="log" ${logTarget(x)}><time>${t(x.at)}</time>
    four areas at a glance, then the latest events and the health of cameras and the data link. */
 const ago = ms => { const m = mins(NOW - ms); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.floor(m/60)} h ${m%60} min ago`; };
 function renderOverview(){
-  const al = alertsToday(), needs = al.filter(x => x.needs), live = areaLive(), dis = state.stale ? "disabled" : "";
+  const al = alertsToday(), needs = al.filter(x => x.needs), aLive = areaLive(), dis = state.stale ? "disabled" : "";
   const handledN = al.filter(handled).length;
   $("#ovHeadline").textContent = needs.length === 0 ? "Nothing needs a response" : needs.length === 1 ? "1 alert needs a response" : `${needs.length} alerts need a response`;
   $("#ovSub").textContent = `Plant status at ${t(NOW)} on ${fDL.format(NOW)}. ${al.length} alert${al.length===1?"":"s"} so far today, ${handledN} marked dealt with.`;
@@ -1017,9 +1017,9 @@ function renderOverview(){
   };
   $("#ovTiles").innerHTML = AREAS.map(a => {
     const [no, name] = a.name.split(" · "), cam = D.cameras.find(c => c.id === a.cam), img = a.img || (a.id===3 ? "cam03-area3-tanks" : "cam04-area4-presses");
-    const head = `<div class="tile-img"><img src="assets/img/${img}-thumb.jpg" alt="" loading="lazy"><span class="tile-no" aria-hidden="true">${a.id}</span>${a.disabled ? "" : `<span class="tile-cam"><span class="id">${a.cam}</span>${cam && cam.status==="online" ? "" : " offline"}</span>`}</div>`;
+    const head = `<div class="tile-img">${cam && cam.live && !liveDead.has(cam.id) ? `<img class="cam-live" data-cam="${esc(cam.id)}" data-fallback="assets/img/${img}-thumb.jpg" src="${liveSrc(cam.id)}" alt="Live view from ${esc(cam.id)}, display only" onerror="liveFail(this)">` : `<img src="assets/img/${img}-thumb.jpg" alt="" loading="lazy">`}<span class="tile-no" aria-hidden="true">${a.id}</span>${a.disabled ? "" : `<span class="tile-cam"><span class="id">${a.cam}</span>${cam && cam.status==="online" ? "" : " " + esc(camState(cam).short)}</span>`}</div>`;
     if(a.disabled) return `<div class="tile off">${head}<div class="tile-body"><h3>${esc(name)}<span class="sr">, ${no}</span></h3><div class="tile-off">Not connected yet</div><div class="tile-foot">No MIDAS data for this area in DATA_SPEC v1.0.</div></div></div>`;
-    const s = live[a.id], f = fig[a.id];
+    const s = aLive[a.id], f = fig[a.id];
     return `<button class="tile ${s.cls}" data-view="area-${a.id}" aria-label="${esc(a.name)}, ${s.label}. Open area dashboard">${head}<div class="tile-body"><div class="tile-top"><h3>${esc(name)}</h3>${pill(s)}</div><div class="tile-fig">${f.big}</div><div class="tile-foot num">${f.foot}</div></div></button>`;
   }).join("");
 
@@ -1062,8 +1062,8 @@ function renderArea(){
 const kpi = (label, value, foot, cls="") => `<div class="kpi ${cls}"><div class="kpi-label">${label}</div><div class="kpi-value">${value}</div><div class="kpi-foot">${foot}</div></div>`;
 const statusChip = s => `<span class="status ${s.cls}"><i></i>${s.label}</span>`;
 function renderStats(){
-  const el = $("#stats"), cam = D.cameras.find(c => c.id === AREAS[area()-1].cam);
-  const camText = state.stale ? `<span>Feed paused</span>` : `<span><span class="id">${cam.id}</span> ${camState(cam).short}</span>`;
+  const el = $("#stats"), ar = AREAS[area()-1], cam = D.cameras.find(c => c.id === ar.cam);
+  const camText = state.stale ? `<span>Feed paused</span>` : `<span><span class="id">${cam ? cam.id : ar.cam}</span> ${camState(cam).short}</span>`;
   if(area() === 1){
     const today = cycles.filter(c => c.ct >= TODAY), last = cycles[cycles.length-1];
     const shortN = today.filter(c => c.diff > 0).length, counted = today.reduce((s,c)=>s+c.c,0), expected = today.length*EXP;
@@ -1373,7 +1373,13 @@ $("#liveRefresh").addEventListener("click", () => refreshLive().then(() => toast
 (async () => {
   await detectLive();
   let signedIn = (store.get("midas-session") || "").endsWith(DOMAIN);
-  if(live.on && signedIn){ try{ await api("/me"); await loadLive(); }catch{ store.del("midas-session"); signedIn = false; } }
+  if(live.on){
+    try{
+      const me = await api("/me");
+      if(me && me.email){ store.set("midas-session", me.email); signedIn = true; await loadLive(); }
+      else { store.del("midas-session"); signedIn = false; }
+    }catch{ store.del("midas-session"); signedIn = false; }
+  }
   showApp(signedIn);
 })();
 </script>
